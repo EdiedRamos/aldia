@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 
 import { Toaster } from '@/components/ui/sonner'
@@ -17,8 +17,18 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: 'aldia',
+  applicationName: 'aldia',
   description:
     'Gestiona tus préstamos, cobros y servicios con aldia. Registra abonos, controla pagos adelantados de pagos y automatiza recordatorios por WhatsApp.',
+  appleWebApp: {
+    capable: true,
+    title: 'aldia',
+    statusBarStyle: 'default',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#059669',
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
