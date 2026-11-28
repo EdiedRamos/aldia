@@ -1,5 +1,8 @@
+import Link from 'next/link'
+
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import { AldiaLogo } from '@/shared/components/aldia-logo'
 
 interface Props {
   title: string
@@ -14,6 +17,13 @@ export function SiteHeader({ title }: Props) {
           orientation="vertical"
           className="mx-2 h-4 data-vertical:self-auto"
         />
+        <Link
+          href="/"
+          aria-label="Ir al inicio de aldia"
+          className="mr-1 flex items-center md:hidden"
+        >
+          <AldiaLogo className="size-6" />
+        </Link>
         <h1 className="text-base font-medium">{title}</h1>
       </div>
     </header>

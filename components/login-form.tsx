@@ -4,11 +4,11 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { cn } from 'cn'
 import { signInWithPopup, signOut } from 'firebase/auth'
-import { GalleryVerticalEndIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 import { auth, googleProvider } from '@/lib/firebase'
+import { AldiaLogo } from '@/shared/components/aldia-logo'
 
 function getAuthErrorMessage(error: unknown): string {
   const code = (error as { code?: string })?.code
@@ -74,12 +74,10 @@ export function LoginForm({
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <FieldGroup>
         <div className="flex flex-col items-center gap-2 text-center">
-          <a href="#" className="flex flex-col items-center gap-2 font-medium">
-            <div className="flex size-8 items-center justify-center rounded-md">
-              <GalleryVerticalEndIcon className="size-6" />
-            </div>
-            <span className="sr-only">Aldia</span>
-          </a>
+          <div className="flex flex-col items-center gap-2 font-medium">
+            <AldiaLogo className="size-12 shadow-xs" />
+            <span className="sr-only">aldia</span>
+          </div>
           <h1 className="text-xl font-bold">Bienvenido a aldia</h1>
         </div>
         <Field>
