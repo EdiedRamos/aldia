@@ -8,7 +8,6 @@ import {
   LogOutIcon,
 } from 'lucide-react'
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   DropdownMenu,
@@ -25,6 +24,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { UserAvatar } from '@/components/user-avatar'
 import { logoutAction } from '@/features/auth/presentation/actions/auth.actions'
 
 export function NavUser({
@@ -39,13 +39,6 @@ export function NavUser({
   const { isMobile } = useSidebar()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
-
-  const initials = user.name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
 
   function handleConfirmLogout() {
     startTransition(async () => {
@@ -66,10 +59,7 @@ export function NavUser({
                 />
               }
             >
-              <Avatar>
-                <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback>{initials}</AvatarFallback>
-              </Avatar>
+              <UserAvatar name={user.name} photoUrl={user.avatar} />
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{user.name}</span>
                 <span className="truncate text-xs">{user.email}</span>
@@ -85,10 +75,7 @@ export function NavUser({
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="p-0 font-normal">
                   <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                    <Avatar>
-                      <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback>{initials}</AvatarFallback>
-                    </Avatar>
+                    <UserAvatar name={user.name} photoUrl={user.avatar} />
                     <div className="grid flex-1 text-left text-sm leading-tight">
                       <span className="truncate font-medium">{user.name}</span>
                       <span className="truncate text-xs">{user.email}</span>
