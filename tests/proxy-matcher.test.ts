@@ -21,6 +21,11 @@ describe('proxy matcher', () => {
     '/_next/static/chunk.js',
     '/_next/image',
     '/favicon.ico',
+    '/icon.svg',
+    '/apple-icon.png',
+    '/manifest.webmanifest',
+    '/icons/icon-192x192.png',
+    '/icons/icon-512x512.png',
     '/robots.txt',
     '/sitemap.xml',
   ])('does not run on %s', (url) => {

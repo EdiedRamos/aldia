@@ -3,7 +3,6 @@
 import * as React from 'react'
 import Link from 'next/link'
 import {
-  BadgeEuro,
   Banknote,
   Bot,
   LayoutDashboardIcon,
@@ -22,6 +21,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import { AldiaLogo } from '@/shared/components/aldia-logo'
 
 const NAV_MAIN_ITEMS: NavMainItem[] = [
   {
@@ -70,8 +70,10 @@ export function AppSidebar({
               className="data-[slot=sidebar-menu-button]:p-1.5!"
               render={<Link href="/" />}
             >
-              <BadgeEuro className="size-5!" />
-              <span className="text-base font-semibold">aldia</span>
+              <AldiaLogo className="size-6!" />
+              <span className="text-base font-semibold tracking-tight">
+                aldia
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
