@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const mocks = vi.hoisted(() => ({
@@ -74,5 +80,127 @@ describe('NavUser logout confirmation', () => {
     await u.click(screen.getByRole('button', { name: /^cerrar sesión$/i }))
 
     await waitFor(() => expect(mocks.logoutAction).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('NavUser avatar resilience', () => {
+  it('renders a standard img with referrerPolicy="no-referrer" and normalized =s256-c Google photo URL', async () => {
+    const googleUser = {
+      name: 'Edied Ibarra',
+      email: 'edied@example.com',
+      avatar: 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c',
+    }
+
+    render(
+      <SidebarProvider>
+        <NavUser user={googleUser} />
+      </SidebarProvider>
+    )
+
+    const img = screen.getByRole('img', {
+      name: 'Edied Ibarra',
+    }) as HTMLImageElement
+    expect(img.tagName).toBe('IMG')
+    expect(img.getAttribute('referrerpolicy')).toBe('no-referrer')
+    expect(img.src).toBe(
+      'https://lh3.googleusercontent.com/a/ACg8ocTest=s256-c'
+    )
+
+    // Also verify the avatar inside the opened account dropdown menu
+    const u = userEvent.setup()
+    await u.click(screen.getByRole('button', { name: /edied ibarra/i }))
+    await screen.findByRole('menuitem', { name: /cerrar sesión/i })
+    const images = Array.from(
+      document.querySelectorAll('img[data-slot="avatar-image"]')
+    ) as HTMLImageElement[]
+    expect(images).toHaveLength(2)
+    for (const avatarImg of images) {
+      expect(avatarImg.getAttribute('referrerpolicy')).toBe('no-referrer')
+      expect(avatarImg.src).toBe(
+        'https://lh3.googleusercontent.com/a/ACg8ocTest=s256-c'
+      )
+    }
+  })
+
+  it('falls back to initials on network error and resets error state when photoUrl changes or session rehydrates', () => {
+    const firstPhoto = 'https://lh3.googleusercontent.com/a/first=s96-c'
+    const secondPhoto = 'https://lh3.googleusercontent.com/a/second=s96-c'
+
+    const { rerender } = render(
+      <SidebarProvider>
+        <NavUser
+          user={{
+            name: 'Edied Ibarra',
+            email: 'edied@example.com',
+            avatar: firstPhoto,
+          }}
+        />
+      </SidebarProvider>
+    )
+
+    const firstImg = screen.getByRole('img', { name: 'Edied Ibarra' })
+    fireEvent.error(firstImg)
+
+    // Image unmounts on error and initials fallback ("EI") stays visible
+    expect(screen.queryByRole('img', { name: 'Edied Ibarra' })).toBeNull()
+    expect(screen.getByText('EI')).toBeTruthy()
+
+    // Rehydration with empty avatar keeps fallback cleanly
+    rerender(
+      <SidebarProvider>
+        <NavUser
+          user={{
+            name: 'Edied Ibarra',
+            email: 'edied@example.com',
+            avatar: '',
+          }}
+        />
+      </SidebarProvider>
+    )
+    expect(screen.queryByRole('img', { name: 'Edied Ibarra' })).toBeNull()
+    expect(screen.getByText('EI')).toBeTruthy()
+
+    // Session rehydrates back with the same photoUrl -> error state resets and retries
+    rerender(
+      <SidebarProvider>
+        <NavUser
+          user={{
+            name: 'Edied Ibarra',
+            email: 'edied@example.com',
+            avatar: firstPhoto,
+          }}
+        />
+      </SidebarProvider>
+    )
+    const retriedImg = screen.getByRole('img', {
+      name: 'Edied Ibarra',
+    }) as HTMLImageElement
+    expect(retriedImg.src).toBe(
+      'https://lh3.googleusercontent.com/a/first=s256-c'
+    )
+    expect(retriedImg.getAttribute('referrerpolicy')).toBe('no-referrer')
+
+    // Changing to a new photoUrl after an error also resets error state immediately
+    fireEvent.error(retriedImg)
+    expect(screen.queryByRole('img', { name: 'Edied Ibarra' })).toBeNull()
+
+    rerender(
+      <SidebarProvider>
+        <NavUser
+          user={{
+            name: 'Edied Ibarra',
+            email: 'edied@example.com',
+            avatar: secondPhoto,
+          }}
+        />
+      </SidebarProvider>
+    )
+    const updatedImg = screen.getByRole('img', {
+      name: 'Edied Ibarra',
+    }) as HTMLImageElement
+    expect(updatedImg.src).toBe(
+      'https://lh3.googleusercontent.com/a/second=s256-c'
+    )
+    expect(updatedImg.getAttribute('referrerpolicy')).toBe('no-referrer')
   })
 })
