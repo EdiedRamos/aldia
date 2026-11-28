@@ -5,6 +5,7 @@ import {
   DEFAULT_USER_PROFILE_POLICY,
   isEmailAllowed,
   normalizeEmail,
+  normalizeGooglePhotoUrl,
 } from '@/features/auth/domain/auth.entity'
 import { createSessionPayloadSchema } from '@/features/auth/domain/auth.schemas'
 
@@ -20,6 +21,53 @@ describe('features/auth/domain/auth.entity', () => {
     expect(isEmailAllowed(null)).toBe(false)
     expect(isEmailAllowed({ email: 'a@b.com', active: false })).toBe(false)
     expect(isEmailAllowed({ email: 'a@b.com', active: true })).toBe(true)
+  })
+
+  it('normalizes Google profile photo URLs and clears empty or invalid values', () => {
+    expect(
+      normalizeGooglePhotoUrl(
+        'https://lh3.googleusercontent.com/a/ACg8ocK123=s96-c'
+      )
+    ).toBe('https://lh3.googleusercontent.com/a/ACg8ocK123=s256-c')
+
+    expect(
+      normalizeGooglePhotoUrl(
+        '  https://lh4.googleusercontent.com/a/ACg8ocK123=s64-c-mo  '
+      )
+    ).toBe('https://lh4.googleusercontent.com/a/ACg8ocK123=s256-c-mo')
+
+    expect(
+      normalizeGooglePhotoUrl(
+        'https://lh3.googleusercontent.com/a/ACg8ocK123=s96'
+      )
+    ).toBe('https://lh3.googleusercontent.com/a/ACg8ocK123=s256-c')
+
+    expect(
+      normalizeGooglePhotoUrl(
+        'https://lh3.googleusercontent.com/a/ACg8ocK123?sz=50'
+      )
+    ).toBe('https://lh3.googleusercontent.com/a/ACg8ocK123?sz=256')
+
+    expect(
+      normalizeGooglePhotoUrl('https://lh3.googleusercontent.com/a/ACg8ocK123')
+    ).toBe('https://lh3.googleusercontent.com/a/ACg8ocK123=s256-c')
+
+    expect(
+      normalizeGooglePhotoUrl(
+        'https://lh3.googleusercontent.com/a/ACg8ocK123=s256-c'
+      )
+    ).toBe('https://lh3.googleusercontent.com/a/ACg8ocK123=s256-c')
+
+    expect(normalizeGooglePhotoUrl('https://example.com/avatar.png')).toBe(
+      'https://example.com/avatar.png'
+    )
+
+    expect(normalizeGooglePhotoUrl('')).toBeNull()
+    expect(normalizeGooglePhotoUrl('   ')).toBeNull()
+    expect(normalizeGooglePhotoUrl(null)).toBeNull()
+    expect(normalizeGooglePhotoUrl(undefined)).toBeNull()
+    expect(normalizeGooglePhotoUrl('not-a-valid-url')).toBeNull()
+    expect(normalizeGooglePhotoUrl('javascript:alert(1)')).toBeNull()
   })
 
   it('builds initial user profile using domain-level defaults', () => {

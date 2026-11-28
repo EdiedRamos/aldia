@@ -1,7 +1,10 @@
 import 'server-only'
 import { cookies } from 'next/headers'
 
-import type { SessionUser } from '@/features/auth/domain/auth.entity'
+import {
+  normalizeGooglePhotoUrl,
+  type SessionUser,
+} from '@/features/auth/domain/auth.entity'
 import type { ISessionManager } from '@/features/auth/domain/auth.repository'
 import {
   decryptSession,
@@ -45,7 +48,7 @@ export class CookieSessionManager implements ISessionManager {
       uid: session.uid,
       name: session.name,
       email: session.email,
-      avatar: session.picture ?? '',
+      avatar: normalizeGooglePhotoUrl(session.picture) ?? '',
     }
   }
 

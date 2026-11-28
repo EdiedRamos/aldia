@@ -93,6 +93,8 @@ export class AuthDomainError extends Error {
   }
 }
 
+export const DEFAULT_GOOGLE_PHOTO_SIZE = 256
+
 /**
  * Normalizes an email address to trimmed lowercase form, returning null if empty.
  */
@@ -101,6 +103,72 @@ export function normalizeEmail(
 ): string | null {
   const normalized = email?.trim().toLowerCase()
   return normalized ? normalized : null
+}
+
+/**
+ * Normalizes a user profile photo URL:
+ * - Returns `null` for nullish, empty, whitespace-only, or invalid URLs.
+ * - Upgrades Google profile image size parameters (`=s96-c` -> `=s256-c`,
+ *   `=s96` -> `=s256-c`, `?sz=50` -> `?sz=256`, or appends `=s256-c` when omitted).
+ * - Preserves other valid HTTP(S) URLs trimmed as-is.
+ */
+export function normalizeGooglePhotoUrl(
+  photoUrl: string | null | undefined,
+  size: number = DEFAULT_GOOGLE_PHOTO_SIZE
+): string | null {
+  const trimmed = photoUrl?.trim()
+  if (!trimmed) {
+    return null
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return null
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return null
+  }
+
+  const safeSize =
+    Number.isFinite(size) && size > 0
+      ? Math.floor(size)
+      : DEFAULT_GOOGLE_PHOTO_SIZE
+  const hostname = parsed.hostname.toLowerCase()
+  const isGooglePhotoHost =
+    hostname === 'googleusercontent.com' ||
+    hostname.endsWith('.googleusercontent.com')
+
+  if (!isGooglePhotoHost) {
+    return trimmed
+  }
+
+  if (parsed.searchParams.has('sz')) {
+    parsed.searchParams.set('sz', String(safeSize))
+    return parsed.toString()
+  }
+
+  if (/=s\d+-c(?=-|$)/.test(parsed.pathname)) {
+    parsed.pathname = parsed.pathname.replace(
+      /=s\d+-c(?=-|$)/,
+      `=s${safeSize}-c`
+    )
+    return parsed.toString()
+  }
+
+  if (/=s\d+(?=-|$)/.test(parsed.pathname)) {
+    parsed.pathname = parsed.pathname.replace(/=s\d+(?=-|$)/, `=s${safeSize}-c`)
+    return parsed.toString()
+  }
+
+  const lastSegment = parsed.pathname.split('/').pop() ?? ''
+  if (lastSegment && !lastSegment.includes('=')) {
+    parsed.pathname = `${parsed.pathname}=s${safeSize}-c`
+  }
+
+  return parsed.toString()
 }
 
 /**
@@ -126,7 +194,7 @@ export function buildInitialUserProfile(
     uid: identity.uid,
     email: identity.email,
     displayName: identity.displayName,
-    photoURL: identity.photoURL,
+    photoURL: normalizeGooglePhotoUrl(identity.photoURL),
     role: DEFAULT_USER_PROFILE_POLICY.role,
     createdAt: nowIso,
     updatedAt: nowIso,

@@ -3,6 +3,7 @@ import {
   DEFAULT_LOGIN_AUDIT_RETENTION_DAYS,
   isEmailAllowed,
   normalizeEmail,
+  normalizeGooglePhotoUrl,
   type LoginAuditEntry,
   type SessionUser,
   type VerifiedIdentity,
@@ -107,11 +108,13 @@ export async function createUserSessionUseCase(
     )
   }
 
+  const normalizedPhotoUrl = normalizeGooglePhotoUrl(identity.picture)
+
   await authRepository.upsertUserProfile({
     uid: identity.uid,
     email,
     displayName: identity.name ?? null,
-    photoURL: identity.picture ?? null,
+    photoURL: normalizedPhotoUrl,
   })
 
   await recordAuditBestEffort(loginAuditRepository, {
@@ -126,7 +129,7 @@ export async function createUserSessionUseCase(
     uid: identity.uid,
     email,
     name: identity.name ?? '',
-    avatar: identity.picture ?? '',
+    avatar: normalizedPhotoUrl ?? '',
   }
 
   const sessionToken = await sessionManager.createSessionToken(user)
