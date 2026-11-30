@@ -112,7 +112,10 @@ export function ServiceFormDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent
+        side="right"
+        className="w-full max-w-full overflow-x-hidden overflow-y-auto sm:max-w-lg"
+      >
         <SheetHeader>
           <SheetTitle>
             {isEditing ? 'Editar servicio' : 'Nuevo servicio'}
@@ -124,9 +127,12 @@ export function ServiceFormDialog({
           </SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col px-4">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-1 flex-col overflow-x-hidden px-4"
+        >
           <FieldGroup>
-            <Field>
+            <Field className="min-w-0">
               <FieldLabel htmlFor="service-name">
                 Nombre del servicio
               </FieldLabel>
@@ -136,12 +142,13 @@ export function ServiceFormDialog({
                 placeholder="Ej. Energía EPM, Internet, Arriendo"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+                className="w-full"
                 required
               />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field className="min-w-0">
                 <FieldLabel htmlFor="service-billing-day">
                   Día límite de pago
                 </FieldLabel>
@@ -153,11 +160,12 @@ export function ServiceFormDialog({
                   max={31}
                   value={billingDay}
                   onChange={(event) => setBillingDay(event.target.value)}
+                  className="w-full"
                   required
                 />
               </Field>
 
-              <Field>
+              <Field className="min-w-0">
                 <FieldLabel htmlFor="service-start-period">
                   Mes inicial
                 </FieldLabel>
@@ -167,6 +175,7 @@ export function ServiceFormDialog({
                   type="month"
                   value={startPeriod}
                   onChange={(event) => setStartPeriod(event.target.value)}
+                  className="w-full min-w-0 max-w-full"
                   required
                 />
               </Field>

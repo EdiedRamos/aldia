@@ -1,12 +1,13 @@
 import { Suspense } from 'react'
 
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/app-sidebar'
+import { NavUser } from '@/components/nav-user'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { getCurrentUser } from '@/lib/auth'
 
-async function AppSidebarWithUser() {
+async function SidebarUserFooter() {
   const user = await getCurrentUser()
-  return <AppSidebar user={user} variant="inset" />
+  return user ? <NavUser user={user} /> : null
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -19,10 +20,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         } as React.CSSProperties
       }
     >
-      <Suspense fallback={<AppSidebar variant="inset" />}>
-        <AppSidebarWithUser />
-      </Suspense>
-      <SidebarInset>{children}</SidebarInset>
+      <AppSidebar
+        variant="inset"
+        footer={
+          <Suspense fallback={null}>
+            <SidebarUserFooter />
+          </Suspense>
+        }
+      />
+      <SidebarInset className="pb-[env(safe-area-inset-bottom)]">
+        {children}
+      </SidebarInset>
     </SidebarProvider>
   )
 }

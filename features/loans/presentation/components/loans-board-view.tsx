@@ -308,48 +308,54 @@ export function LoansBoardView({
 
       {/* Filters & Search bar */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Tabs
             value={activeTab}
             onValueChange={(value) => setActiveTab(value as LoanFilterTab)}
+            className="w-full lg:w-auto"
           >
-            <TabsList className="flex flex-wrap">
-              <TabsTrigger value="ACTIVE">
+            <TabsList className="flex w-full flex-wrap justify-start gap-1.5 p-1 group-data-horizontal/tabs:h-auto sm:w-fit">
+              <TabsTrigger value="ACTIVE" className="h-7 flex-none px-2.5">
                 Activos ({summary.activeLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="OVERDUE">
+              <TabsTrigger value="OVERDUE" className="h-7 flex-none px-2.5">
                 Vencidos ({summary.overdueLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="OPEN_ENDED">
+              <TabsTrigger value="OPEN_ENDED" className="h-7 flex-none px-2.5">
                 Sin plazo fijo ({summary.openEndedLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="PAID">
+              <TabsTrigger value="PAID" className="h-7 flex-none px-2.5">
                 Pagados ({summary.paidLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="REFINANCED">
+              <TabsTrigger value="REFINANCED" className="h-7 flex-none px-2.5">
                 Refinanciados ({summary.refinancedLoansCount})
               </TabsTrigger>
               {summary.archivedLoansCount > 0 && (
-                <TabsTrigger value="ARCHIVED">
+                <TabsTrigger value="ARCHIVED" className="h-7 flex-none px-2.5">
                   Archivados ({summary.archivedLoansCount})
                 </TabsTrigger>
               )}
             </TabsList>
           </Tabs>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Button
               type="button"
               variant="outline"
               size="sm"
+              className="w-full sm:w-auto"
               onClick={() => setTemplatesOpen(true)}
             >
               <MessageSquareTextIcon className="size-3.5" />
-              <span>Configurar mensajes</span>
+              <span className="truncate">Configurar mensajes</span>
             </Button>
-            <Button onClick={() => setCreateOpen(true)} size="sm">
+            <Button
+              onClick={() => setCreateOpen(true)}
+              size="sm"
+              className="w-full sm:w-auto"
+            >
               <PlusIcon />
-              <span>Nuevo Préstamo</span>
+              <span className="truncate">Nuevo Préstamo</span>
             </Button>
           </div>
         </div>
@@ -358,10 +364,10 @@ export function LoansBoardView({
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Buscar por contacto, teléfono o intermediario..."
+            placeholder="Buscar contacto, teléfono o intermediario..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="pr-8 pl-8"
+            className="truncate pr-8 pl-8"
             aria-label="Buscar préstamos"
           />
           {searchQuery && (
