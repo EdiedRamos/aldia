@@ -53,6 +53,8 @@ const NAV_MAIN_ITEMS: NavMainItem[] = [
 ]
 
 export function AppSidebar({
+  user,
+  footer,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   user?: {
@@ -60,6 +62,7 @@ export function AppSidebar({
     email: string
     avatar: string
   } | null
+  footer?: React.ReactNode
 }) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -82,7 +85,7 @@ export function AppSidebar({
         <NavMain items={NAV_MAIN_ITEMS} />
       </SidebarContent>
       <SidebarFooter>
-        {props.user && <NavUser user={props.user} />}
+        {footer ?? (user ? <NavUser user={user} /> : null)}
       </SidebarFooter>
     </Sidebar>
   )
