@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 
 import { NextResponse } from 'next/server'
 
+import { demoContainer } from '@/features/demo/infrastructure/demo.container'
 import { NotificationDomainError } from '@/features/notifications/domain/push-subscription.entity'
 import { notificationsContainer } from '@/features/notifications/infrastructure/notifications.container'
 
@@ -45,7 +46,36 @@ export async function GET(request: Request) {
 
   try {
     const summary = await notificationsContainer.sendDueServicePushReminders()
-    return NextResponse.json(summary, { status: 200 })
+
+    let demoCleanup = {
+      demoUsersCleaned: 0,
+      deletedDocuments: 0,
+      deletedUsers: 0,
+      errors: 0,
+    }
+    try {
+      demoCleanup = await demoContainer.cleanupExpiredDemoData()
+    } catch (cleanupError) {
+      demoCleanup = {
+        demoUsersCleaned: 0,
+        deletedDocuments: 0,
+        deletedUsers: 0,
+        errors: 1,
+      }
+      console.error(
+        '[GET /api/cron/service-reminders] Demo cleanup failed:',
+        cleanupError
+      )
+    }
+
+    return NextResponse.json(
+      {
+        ...summary,
+        demoUsersCleaned: demoCleanup.demoUsersCleaned,
+        demoCleanup,
+      },
+      { status: 200 }
+    )
   } catch (error) {
     if (
       error instanceof NotificationDomainError &&

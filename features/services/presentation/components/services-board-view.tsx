@@ -17,9 +17,13 @@ import { UploadReceiptDialog } from '@/features/services/presentation/components
 
 interface ServicesBoardViewProps {
   board: ServicesBoard
+  isDemo?: boolean
 }
 
-export function ServicesBoardView({ board }: ServicesBoardViewProps) {
+export function ServicesBoardView({
+  board,
+  isDemo = false,
+}: ServicesBoardViewProps) {
   const [formOpen, setFormOpen] = useState(false)
   const [editingService, setEditingService] = useState<EnrichedService | null>(
     null
@@ -47,7 +51,7 @@ export function ServicesBoardView({ board }: ServicesBoardViewProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
-      <PushNotificationToggle />
+      <PushNotificationToggle isDemo={isDemo} />
 
       <Tabs defaultValue="active" className="w-full">
         <div className="flex flex-wrap items-center justify-between gap-3">

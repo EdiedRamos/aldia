@@ -16,7 +16,7 @@ async function ServicesBoardLoader() {
 
   const board = await servicesContainer.getServicesBoard(user.uid)
 
-  return <ServicesBoardView board={board} />
+  return <ServicesBoardView board={board} isDemo={Boolean(user.isDemo)} />
 }
 
 function ServicesBoardSkeleton() {

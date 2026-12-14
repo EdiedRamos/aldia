@@ -14,6 +14,16 @@ export async function POST(request: Request) {
     )
   }
 
+  if (user.isDemo) {
+    return NextResponse.json(
+      {
+        error:
+          'Las notificaciones push están disponibles solo en cuentas autorizadas.',
+      },
+      { status: 403 }
+    )
+  }
+
   const body = await request.json().catch(() => ({}))
   const endpoint =
     body && typeof body === 'object' && typeof body.endpoint === 'string'
