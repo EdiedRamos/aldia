@@ -4,9 +4,11 @@ import { useState } from 'react'
 import {
   AlertTriangleIcon,
   BanknoteIcon,
+  CheckCircle2Icon,
   MessageSquareTextIcon,
   PlusIcon,
   SearchIcon,
+  Share2Icon,
   TrendingUpIcon,
   WalletIcon,
   XIcon,
@@ -20,6 +22,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { EnrichedContact } from '@/features/contacts/application/get-contacts.use-case'
@@ -40,6 +50,7 @@ import { LoanDetailSheet } from '@/features/loans/presentation/components/loan-d
 import { LoanFormSheet } from '@/features/loans/presentation/components/loan-form-sheet'
 import { LoanPaymentSheet } from '@/features/loans/presentation/components/loan-payment-sheet'
 import { RefinanceLoanSheet } from '@/features/loans/presentation/components/refinance-loan-sheet'
+import { LoanStatementModal } from '@/features/loans/presentation/components/share-statement-button'
 import { WhatsAppTemplatesDialog } from '@/features/loans/presentation/components/whatsapp-templates-dialog'
 import { ReceiptPreviewModal } from '@/features/services/presentation/components/receipt-preview-modal'
 
@@ -143,6 +154,11 @@ export function LoansBoardView({
   const [whatsAppTemplates, setWhatsAppTemplates] =
     useState<WhatsAppMessageTemplates>(initialTemplates)
   const [paymentLoanId, setPaymentLoanId] = useState<string | null>(null)
+  const [recentPaymentSummary, setRecentPaymentSummary] = useState<{
+    loanId: string
+    amount: number
+  } | null>(null)
+  const [statementLoanId, setStatementLoanId] = useState<string | null>(null)
   const [detailLoanId, setDetailLoanId] = useState<string | null>(null)
   const [refinanceLoanId, setRefinanceLoanId] = useState<string | null>(null)
   const [attachReceiptTarget, setAttachReceiptTarget] =
@@ -174,6 +190,14 @@ export function LoansBoardView({
   const refinanceLoan =
     refinanceLoanId !== null
       ? (loans.find((item) => item.id === refinanceLoanId) ?? null)
+      : null
+  const recentPaymentLoan =
+    recentPaymentSummary !== null
+      ? (loans.find((item) => item.id === recentPaymentSummary.loanId) ?? null)
+      : null
+  const statementLoan =
+    statementLoanId !== null
+      ? (loans.find((item) => item.id === statementLoanId) ?? null)
       : null
 
   async function handlePreviewReceipt(params: {
@@ -471,6 +495,102 @@ export function LoansBoardView({
             }
           }}
           loan={paymentLoan}
+          onPaymentRegistered={setRecentPaymentSummary}
+        />
+      )}
+
+      <Dialog
+        open={Boolean(recentPaymentSummary && recentPaymentLoan)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRecentPaymentSummary(null)
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          {recentPaymentSummary && recentPaymentLoan && (
+            <>
+              <DialogHeader>
+                <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2Icon className="size-5" />
+                </div>
+                <DialogTitle>¡Abono registrado!</DialogTitle>
+                <DialogDescription className="pt-1 text-sm">
+                  Se registró el abono de{' '}
+                  <strong className="text-foreground">
+                    {formatCurrency(recentPaymentSummary.amount)}
+                  </strong>{' '}
+                  para{' '}
+                  <strong className="text-foreground">
+                    {recentPaymentLoan.contact.name}
+                  </strong>
+                  .{' '}
+                  {recentPaymentLoan.totals.remainingTotal <= 0 ? (
+                    <span>El préstamo quedó saldado en su totalidad.</span>
+                  ) : (
+                    <>
+                      Nuevo saldo pendiente:{' '}
+                      <strong className="text-foreground">
+                        {formatCurrency(
+                          recentPaymentLoan.totals.remainingTotal
+                        )}
+                      </strong>
+                      .
+                    </>
+                  )}
+                </DialogDescription>
+              </DialogHeader>
+
+              <DialogFooter className="flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRecentPaymentSummary(null)}
+                >
+                  Cerrar
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const targetLoanId = recentPaymentLoan.id
+                    setRecentPaymentSummary(null)
+                    setDetailLoanId(targetLoanId)
+                  }}
+                >
+                  Ver detalle
+                </Button>
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    const targetLoanId = recentPaymentLoan.id
+                    setRecentPaymentSummary(null)
+                    setStatementLoanId(targetLoanId)
+                  }}
+                >
+                  <Share2Icon className="size-3.5" />
+                  <span>Estado de cuenta</span>
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {statementLoan && (
+        <LoanStatementModal
+          key={`statement-${statementLoan.id}-${statementLoan.payments.length}`}
+          open={Boolean(statementLoan)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setStatementLoanId(null)
+            }
+          }}
+          loan={statementLoan}
         />
       )}
 

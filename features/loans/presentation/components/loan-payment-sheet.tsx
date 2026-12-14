@@ -37,12 +37,14 @@ interface LoanPaymentSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   loan: EnrichedLoan | null
+  onPaymentRegistered?: (payload: { loanId: string; amount: number }) => void
 }
 
 export function LoanPaymentSheet({
   open,
   onOpenChange,
   loan,
+  onPaymentRegistered,
 }: LoanPaymentSheetProps) {
   const nextInstallmentRemaining = loan?.nextInstallment
     ? roundCurrency(
@@ -187,6 +189,7 @@ export function LoanPaymentSheet({
 
       setConfirmSaveOpen(false)
       toast.success(`Abono de ${formatCurrency(amount)} registrado.`)
+      onPaymentRegistered?.({ loanId: loan.id, amount })
       handleSheetOpenChange(false)
     })
   }
