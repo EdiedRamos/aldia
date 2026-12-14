@@ -10,6 +10,7 @@ import {
 import { firebaseTokenVerifier } from '@/features/auth/infrastructure/firebase-token-verifier'
 import { firestoreAuthRepository } from '@/features/auth/infrastructure/firestore-auth.repository'
 import { firestoreLoginAuditRepository } from '@/features/auth/infrastructure/firestore-login-audit.repository'
+import { demoContainer } from '@/features/demo/infrastructure/demo.container'
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { sessionToken } = await createUserSessionUseCase(
+    const { user, sessionToken } = await createUserSessionUseCase(
       {
         idToken: body.idToken,
         ip,
@@ -46,11 +47,18 @@ export async function POST(request: Request) {
         authRepository: firestoreAuthRepository,
         loginAuditRepository: firestoreLoginAuditRepository,
         sessionManager: cookieSessionManager,
+        demoWorkspaceSeeder: {
+          seedIfEmpty: (userId) => demoContainer.seedDemoWorkspace(userId),
+        },
       }
     )
 
-    const response = NextResponse.json({ ok: true })
-    response.cookies.set(buildSessionCookieConfig(sessionToken))
+    const response = NextResponse.json(
+      user.isDemo ? { ok: true, isDemo: true } : { ok: true }
+    )
+    response.cookies.set(
+      buildSessionCookieConfig(sessionToken, { isDemo: user.isDemo })
+    )
 
     return response
   } catch (error) {

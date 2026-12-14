@@ -30,6 +30,8 @@ export interface UserProfile {
   updatedAt: string
   whatsappConfig: UserWhatsappConfig
   preferences: UserPreferences
+  isDemo?: boolean
+  expiresAt?: string | null
 }
 
 export interface SessionUser {
@@ -37,6 +39,7 @@ export interface SessionUser {
   name: string
   email: string
   avatar: string
+  isDemo?: boolean
 }
 
 export interface VerifiedIdentity {
@@ -44,7 +47,12 @@ export interface VerifiedIdentity {
   email?: string
   name?: string
   picture?: string
+  isAnonymous?: boolean
 }
+
+export const DEMO_USER_NAME = 'Visitante Demo'
+export const DEMO_USER_EMAIL = 'demo@aldia.app'
+export const DEMO_SESSION_TTL_MS = 24 * 60 * 60 * 1000
 
 export interface LoginAuditEntry {
   uid: string

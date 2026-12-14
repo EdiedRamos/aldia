@@ -13,6 +13,12 @@ import {
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 const emptySubscribe = () => () => {}
 
@@ -83,11 +89,13 @@ function detectPushSupport(): boolean {
 export interface PushNotificationToggleProps {
   className?: string
   vapidPublicKey?: string
+  isDemo?: boolean
 }
 
 export function PushNotificationToggle({
   className,
   vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+  isDemo = false,
 }: PushNotificationToggleProps) {
   const mounted = useIsMounted()
   const [subscription, setSubscription] = useState<PushSubscription | null>(
@@ -105,7 +113,7 @@ export function PushNotificationToggle({
   const needsIOSStandalone = mounted && isIOS && !isStandalone
 
   useEffect(() => {
-    if (!mounted || !isSupported || needsIOSStandalone) {
+    if (!mounted || isDemo || !isSupported || needsIOSStandalone) {
       return
     }
 
@@ -137,10 +145,62 @@ export function PushNotificationToggle({
     return () => {
       cancelled = true
     }
-  }, [mounted, isSupported, needsIOSStandalone])
+  }, [mounted, isDemo, isSupported, needsIOSStandalone])
 
   if (!mounted) {
     return null
+  }
+
+  if (isDemo) {
+    return (
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3',
+          className
+        )}
+      >
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <BellOffIcon className="size-4" aria-hidden="true" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-sm font-medium leading-none">
+              Alertas push de servicios
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Disponible en cuentas autorizadas para recibir recordatorios en tu
+              dispositivo.
+            </p>
+          </div>
+        </div>
+
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span
+                  tabIndex={0}
+                  className="inline-flex cursor-not-allowed"
+                  aria-label="Disponible en cuentas autorizadas"
+                />
+              }
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled
+                className="pointer-events-none"
+              >
+                <BellIcon aria-hidden="true" />
+                <span>Activar alertas</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Disponible en cuentas autorizadas</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+    )
   }
 
   if (needsIOSStandalone) {

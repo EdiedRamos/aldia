@@ -14,6 +14,16 @@ export async function POST(request: Request) {
     )
   }
 
+  if (user.isDemo) {
+    return NextResponse.json(
+      {
+        error:
+          'Las notificaciones push están disponibles solo en cuentas autorizadas.',
+      },
+      { status: 403 }
+    )
+  }
+
   const body = await request.json().catch(() => null)
   if (!body || typeof body !== 'object') {
     return NextResponse.json(
@@ -62,6 +72,16 @@ export async function DELETE(request: Request) {
     return NextResponse.json(
       { error: 'Debes iniciar sesión para gestionar las notificaciones.' },
       { status: 401 }
+    )
+  }
+
+  if (user.isDemo) {
+    return NextResponse.json(
+      {
+        error:
+          'Las notificaciones push están disponibles solo en cuentas autorizadas.',
+      },
+      { status: 403 }
     )
   }
 

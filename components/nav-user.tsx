@@ -25,7 +25,12 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { UserAvatar } from '@/components/user-avatar'
+import { ExitDemoSessionUseCase } from '@/features/auth/application/exit-demo-session.use-case'
 import { logoutAction } from '@/features/auth/presentation/actions/auth.actions'
+import {
+  completeDemoLogoutAction,
+  purgeCurrentDemoDataAction,
+} from '@/features/demo/presentation/actions/demo.actions'
 
 export function NavUser({
   user,
@@ -34,6 +39,7 @@ export function NavUser({
     name: string
     email: string
     avatar: string
+    isDemo?: boolean
   }
 }) {
   const { isMobile } = useSidebar()
@@ -42,6 +48,18 @@ export function NavUser({
 
   function handleConfirmLogout() {
     startTransition(async () => {
+      if (user.isDemo) {
+        const { firebaseClientAuthAdapter } =
+          await import('@/features/auth/infrastructure/firebase-client-auth.adapter')
+        const exitDemo = new ExitDemoSessionUseCase({
+          purgeDemoData: purgeCurrentDemoDataAction,
+          clientAuth: firebaseClientAuthAdapter,
+          completeDemoLogout: completeDemoLogoutAction,
+        })
+        await exitDemo.execute()
+        return
+      }
+
       await logoutAction()
     })
   }

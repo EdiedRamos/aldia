@@ -68,6 +68,24 @@ describe('/api/push/* routes', () => {
       expect(mocks.subscribePush).not.toHaveBeenCalled()
     })
 
+    it('returns 403 when user is in demo mode', async () => {
+      mocks.getCurrentUser.mockResolvedValue({
+        uid: 'anon-1',
+        email: 'demo@aldia.app',
+        isDemo: true,
+      })
+
+      const response = await postSubscribe(
+        jsonRequest('http://localhost:3000/api/push/subscribe', 'POST', {
+          endpoint: SAMPLE_ENDPOINT,
+          keys: SAMPLE_KEYS,
+        })
+      )
+
+      expect(response.status).toBe(403)
+      expect(mocks.subscribePush).not.toHaveBeenCalled()
+    })
+
     it('persists subscription for authenticated user and returns 200', async () => {
       mocks.getCurrentUser.mockResolvedValue({
         uid: 'u1',
@@ -109,6 +127,23 @@ describe('/api/push/* routes', () => {
       expect(response.status).toBe(401)
     })
 
+    it('returns 403 when demo user attempts to unsubscribe', async () => {
+      mocks.getCurrentUser.mockResolvedValue({
+        uid: 'anon-1',
+        email: 'demo@aldia.app',
+        isDemo: true,
+      })
+
+      const response = await deleteSubscribe(
+        jsonRequest('http://localhost:3000/api/push/subscribe', 'DELETE', {
+          endpoint: SAMPLE_ENDPOINT,
+        })
+      )
+
+      expect(response.status).toBe(403)
+      expect(mocks.unsubscribePush).not.toHaveBeenCalled()
+    })
+
     it('deletes subscription for authenticated user', async () => {
       mocks.getCurrentUser.mockResolvedValue({
         uid: 'u1',
@@ -141,6 +176,21 @@ describe('/api/push/* routes', () => {
       )
 
       expect(response.status).toBe(401)
+    })
+
+    it('returns 403 when demo user attempts to send a test push', async () => {
+      mocks.getCurrentUser.mockResolvedValue({
+        uid: 'anon-1',
+        email: 'demo@aldia.app',
+        isDemo: true,
+      })
+
+      const response = await postTest(
+        jsonRequest('http://localhost:3000/api/push/test', 'POST', {})
+      )
+
+      expect(response.status).toBe(403)
+      expect(mocks.sendTestPush).not.toHaveBeenCalled()
     })
 
     it('returns 200 when a test notification is sent', async () => {

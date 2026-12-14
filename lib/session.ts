@@ -2,12 +2,14 @@ import { SignJWT, jwtVerify } from 'jose'
 
 export const SESSION_COOKIE_NAME = 'aldia_session'
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7
+export const DEMO_SESSION_DURATION_SECONDS = 60 * 60 * 24
 
 export type SessionPayload = {
   email: string
   name: string
   picture?: string
   uid: string
+  isDemo?: boolean
 }
 
 function getEncodedKey() {
@@ -20,11 +22,16 @@ function getEncodedKey() {
   return new TextEncoder().encode(secret)
 }
 
-export async function encryptSession(payload: SessionPayload) {
+export async function encryptSession(
+  payload: SessionPayload,
+  durationSeconds: number = payload.isDemo
+    ? DEMO_SESSION_DURATION_SECONDS
+    : SESSION_DURATION_SECONDS
+) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
+    .setExpirationTime(`${durationSeconds}s`)
     .sign(getEncodedKey())
 }
 

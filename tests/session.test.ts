@@ -1,7 +1,11 @@
 import { SignJWT } from 'jose'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { decryptSession, encryptSession } from '@/lib/session'
+import {
+  decryptSession,
+  DEMO_SESSION_DURATION_SECONDS,
+  encryptSession,
+} from '@/lib/session'
 
 const ORIGINAL_SECRET = process.env.SESSION_SECRET
 
@@ -76,5 +80,26 @@ describe('session', () => {
     await expect(
       encryptSession({ uid: 'u1', email: 'a@b.com', name: 'Test User' })
     ).rejects.toThrow('SESSION_SECRET')
+  })
+
+  it('encrypts and decrypts a demo session with isDemo flag and 24-hour expiration', async () => {
+    const beforeSec = Math.floor(Date.now() / 1000)
+    const token = await encryptSession({
+      uid: 'anon-1',
+      email: 'demo@aldia.app',
+      name: 'Visitante Demo',
+      isDemo: true,
+    })
+    const payload = await decryptSession(token)
+    const afterSec = Math.floor(Date.now() / 1000)
+
+    expect(payload?.uid).toBe('anon-1')
+    expect(payload?.isDemo).toBe(true)
+    expect(payload?.exp).toBeGreaterThanOrEqual(
+      beforeSec + DEMO_SESSION_DURATION_SECONDS - 2
+    )
+    expect(payload?.exp).toBeLessThanOrEqual(
+      afterSec + DEMO_SESSION_DURATION_SECONDS + 2
+    )
   })
 })

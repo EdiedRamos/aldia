@@ -1,4 +1,4 @@
-import { LoginForm } from '@/components/login-form'
+import { LoginForm } from '@/features/auth/ui/login-form'
 import { ThemeToggle } from '@/shared/ui/theme-toggle'
 
 export default function LoginPage() {

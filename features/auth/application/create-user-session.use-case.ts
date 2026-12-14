@@ -1,6 +1,9 @@
 import {
   AuthDomainError,
   DEFAULT_LOGIN_AUDIT_RETENTION_DAYS,
+  DEMO_SESSION_TTL_MS,
+  DEMO_USER_EMAIL,
+  DEMO_USER_NAME,
   isEmailAllowed,
   normalizeEmail,
   normalizeGooglePhotoUrl,
@@ -10,6 +13,7 @@ import {
 } from '@/features/auth/domain/auth.entity'
 import type {
   IAuthRepository,
+  IDemoWorkspaceSeeder,
   ILoginAuditRepository,
   ISessionManager,
   ITokenVerifier,
@@ -27,6 +31,7 @@ export interface CreateUserSessionDependencies {
   authRepository: IAuthRepository
   loginAuditRepository: ILoginAuditRepository
   sessionManager: ISessionManager
+  demoWorkspaceSeeder?: IDemoWorkspaceSeeder
 }
 
 export interface CreateUserSessionResult {
@@ -62,6 +67,7 @@ export async function createUserSessionUseCase(
     authRepository,
     loginAuditRepository,
     sessionManager,
+    demoWorkspaceSeeder,
   }: CreateUserSessionDependencies
 ): Promise<CreateUserSessionResult> {
   const { idToken } = createSessionPayloadSchema.parse({
@@ -82,6 +88,38 @@ export async function createUserSessionUseCase(
       'Unable to verify identity token',
       providerCode
     )
+  }
+
+  if (identity.isAnonymous === true) {
+    const expiresAt = new Date(Date.now() + DEMO_SESSION_TTL_MS)
+
+    await authRepository.upsertUserProfile({
+      uid: identity.uid,
+      email: DEMO_USER_EMAIL,
+      displayName: DEMO_USER_NAME,
+      photoURL: null,
+      isDemo: true,
+      expiresAt,
+    })
+
+    if (demoWorkspaceSeeder) {
+      await demoWorkspaceSeeder.seedIfEmpty(identity.uid)
+    }
+
+    const demoUser: SessionUser = {
+      uid: identity.uid,
+      email: DEMO_USER_EMAIL,
+      name: DEMO_USER_NAME,
+      avatar: '',
+      isDemo: true,
+    }
+
+    const sessionToken = await sessionManager.createSessionToken(demoUser)
+
+    return {
+      user: demoUser,
+      sessionToken,
+    }
   }
 
   const email = normalizeEmail(identity.email)
