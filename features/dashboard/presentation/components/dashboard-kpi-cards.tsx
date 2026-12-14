@@ -73,8 +73,8 @@ export function DashboardKpiCards({
                 variant="outline"
                 className={
                   servicesPending === 0
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300'
                 }
               >
                 {servicesProgress}%
@@ -118,7 +118,7 @@ export function DashboardKpiCards({
             {summary.loansExpectedCollection > 0 && (
               <Badge
                 variant="outline"
-                className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 tabular-nums dark:text-emerald-400"
+                className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 tabular-nums dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300"
               >
                 {loansCollectionProgress}%
               </Badge>
@@ -203,7 +203,7 @@ export function DashboardKpiCards({
             {upcoming3DaysCount > 0 && (
               <Badge
                 variant="outline"
-                className="border-amber-500/30 bg-amber-500/10 text-amber-700 tabular-nums dark:text-amber-400"
+                className="border-amber-500/30 bg-amber-500/10 text-amber-700 tabular-nums dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300"
               >
                 {upcoming3DaysCount} en 3d
               </Badge>

@@ -409,7 +409,7 @@ export function RefinanceLoanSheet({
 
               {interestModel === 'OPEN_ENDED' ? (
                 isOpenEndedWithInterest ? (
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 dark:text-amber-200">
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
                     <BellRingIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <p>
                       Interés mensual estimado:{' '}
@@ -421,7 +421,7 @@ export function RefinanceLoanSheet({
                     </p>
                   </div>
                 ) : (
-                  <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:text-sky-200">
+                  <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
                     <InfinityIcon className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
                     <p>
                       El nuevo préstamo quedará sin plazo fijo ni recordatorios
