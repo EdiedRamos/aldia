@@ -49,9 +49,16 @@ export function NavUser({
   function handleConfirmLogout() {
     startTransition(async () => {
       if (user.isDemo) {
-        const { firebaseClientAuthAdapter } =
-          await import('@/features/auth/infrastructure/firebase-client-auth.adapter')
+        const [
+          { firebaseClientAuthAdapter },
+          { firebaseClientDemoStorageCleanup },
+        ] = await Promise.all([
+          import('@/features/auth/infrastructure/firebase-client-auth.adapter'),
+          import('@/features/demo/infrastructure/firebase-client-demo-storage.cleanup'),
+        ])
         const exitDemo = new ExitDemoSessionUseCase({
+          cleanupDemoStorage: () =>
+            firebaseClientDemoStorageCleanup.deleteCurrentUserStorageFiles(),
           purgeDemoData: purgeCurrentDemoDataAction,
           clientAuth: firebaseClientAuthAdapter,
           completeDemoLogout: completeDemoLogoutAction,

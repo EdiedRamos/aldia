@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 const mocks = vi.hoisted(() => ({
   purgeCurrentDemoDataAction: vi.fn(),
   completeDemoLogoutAction: vi.fn(),
+  deleteCurrentUserStorageFiles: vi.fn(),
   push: vi.fn(),
   refresh: vi.fn(),
   signInAnonymously: vi.fn(),
@@ -36,6 +37,15 @@ vi.mock('@/features/demo/presentation/actions/demo.actions', () => ({
   completeDemoLogoutAction: mocks.completeDemoLogoutAction,
 }))
 
+vi.mock(
+  '@/features/demo/infrastructure/firebase-client-demo-storage.cleanup',
+  () => ({
+    firebaseClientDemoStorageCleanup: {
+      deleteCurrentUserStorageFiles: mocks.deleteCurrentUserStorageFiles,
+    },
+  })
+)
+
 vi.mock('@/features/auth/infrastructure/firebase-client-auth.adapter', () => ({
   firebaseClientAuthAdapter: {
     signInAnonymously: mocks.signInAnonymously,
@@ -60,7 +70,9 @@ describe('Demo UI components', () => {
     mocks.purgeCurrentDemoDataAction.mockResolvedValue({
       ok: true,
       deletedDocuments: 16,
+      storageFilesCleaned: 0,
     })
+    mocks.deleteCurrentUserStorageFiles.mockResolvedValue({ deletedFiles: 2 })
     mocks.completeDemoLogoutAction.mockResolvedValue(undefined)
     mocks.signInAnonymously.mockResolvedValue({
       uid: 'anon-demo-1',
@@ -71,12 +83,16 @@ describe('Demo UI components', () => {
     mocks.createSessionFromIdToken.mockResolvedValue(undefined)
   })
 
-  it('DemoBanner purges demo data, deletes anonymous auth user, and completes logout on "Salir de la demo"', async () => {
+  it('DemoBanner cleans storage files, purges demo data, deletes anonymous auth user, and completes logout on "Salir de la demo"', async () => {
     const user = userEvent.setup()
     const callOrder: string[] = []
+    mocks.deleteCurrentUserStorageFiles.mockImplementation(async () => {
+      callOrder.push('cleanupStorage')
+      return { deletedFiles: 2 }
+    })
     mocks.purgeCurrentDemoDataAction.mockImplementation(async () => {
       callOrder.push('purge')
-      return { ok: true, deletedDocuments: 16 }
+      return { ok: true, deletedDocuments: 16, storageFilesCleaned: 0 }
     })
     mocks.deleteCurrentAnonymousUser.mockImplementation(async () => {
       callOrder.push('deleteAuth')
@@ -101,7 +117,12 @@ describe('Demo UI components', () => {
     await waitFor(() => {
       expect(mocks.completeDemoLogoutAction).toHaveBeenCalledTimes(1)
     })
-    expect(callOrder).toEqual(['purge', 'deleteAuth', 'completeLogout'])
+    expect(callOrder).toEqual([
+      'cleanupStorage',
+      'purge',
+      'deleteAuth',
+      'completeLogout',
+    ])
   })
 
   it('LoginForm renders "Explorar demo interactiva" CTA and starts a demo session', async () => {

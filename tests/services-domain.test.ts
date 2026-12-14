@@ -8,6 +8,7 @@ import {
   getNextPeriod,
 } from '@/core/domain/period'
 import {
+  buildServiceReceiptPath,
   isAllowedReceiptMimeType,
   MAX_RECEIPT_SIZE_BYTES,
   ReceiptPolicyError,
@@ -699,5 +700,17 @@ describe('features/services/domain/receipt.policy', () => {
         contentType: 'application/zip',
       })
     ).toThrow(/unsupported receipt mime type/i)
+  })
+
+  it('builds deterministic user-scoped service receipt paths and rejects traversal segments', () => {
+    expect(buildServiceReceiptPath('user-1', 'srv-1', '2026-11', '.WEBP')).toBe(
+      'receipts/user-1/srv-1/2026-11.webp'
+    )
+    expect(
+      buildServiceReceiptPath('user-1', 'srv-1', '2026-11_v2', 'pdf')
+    ).toBe('receipts/user-1/srv-1/2026-11_v2.pdf')
+    expect(() =>
+      buildServiceReceiptPath('../evil', 'srv-1', '2026-11', 'jpg')
+    ).toThrow(ReceiptPolicyError)
   })
 })

@@ -33,6 +33,7 @@ describe('GET /api/cron/service-reminders', () => {
       demoUsersCleaned: 0,
       deletedDocuments: 0,
       deletedUsers: 0,
+      storageFilesCleaned: 0,
       errors: 0,
     })
   })
@@ -95,6 +96,7 @@ describe('GET /api/cron/service-reminders', () => {
       demoUsersCleaned: 2,
       deletedDocuments: 17,
       deletedUsers: 2,
+      storageFilesCleaned: 5,
       errors: 0,
     })
 
@@ -114,10 +116,12 @@ describe('GET /api/cron/service-reminders', () => {
       expiredCleaned: 1,
       errors: 0,
       demoUsersCleaned: 2,
+      storageFilesCleaned: 5,
       demoCleanup: {
         demoUsersCleaned: 2,
         deletedDocuments: 17,
         deletedUsers: 2,
+        storageFilesCleaned: 5,
         errors: 0,
       },
     })
@@ -146,10 +150,12 @@ describe('GET /api/cron/service-reminders', () => {
 
     expect(response.status).toBe(200)
     expect(body.demoUsersCleaned).toBe(0)
+    expect(body.storageFilesCleaned).toBe(0)
     expect(body.demoCleanup).toEqual({
       demoUsersCleaned: 0,
       deletedDocuments: 0,
       deletedUsers: 0,
+      storageFilesCleaned: 0,
       errors: 1,
     })
     consoleSpy.mockRestore()

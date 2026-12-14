@@ -51,6 +51,7 @@ export async function GET(request: Request) {
       demoUsersCleaned: 0,
       deletedDocuments: 0,
       deletedUsers: 0,
+      storageFilesCleaned: 0,
       errors: 0,
     }
     try {
@@ -60,6 +61,7 @@ export async function GET(request: Request) {
         demoUsersCleaned: 0,
         deletedDocuments: 0,
         deletedUsers: 0,
+        storageFilesCleaned: 0,
         errors: 1,
       }
       console.error(
@@ -72,6 +74,7 @@ export async function GET(request: Request) {
       {
         ...summary,
         demoUsersCleaned: demoCleanup.demoUsersCleaned,
+        storageFilesCleaned: demoCleanup.storageFilesCleaned,
         demoCleanup,
       },
       { status: 200 }

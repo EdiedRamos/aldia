@@ -7,6 +7,7 @@ import { SeedDemoWorkspaceUseCase } from '@/features/demo/application/SeedDemoWo
 import { isExpiredAnonymousAuthUser } from '@/features/demo/domain/demo-cleanup.policy'
 import { buildDemoWorkspaceSeedBundle } from '@/features/demo/domain/demo-seed.builder'
 import {
+  buildDemoUserStoragePrefixes,
   DEMO_CLEANUP_BATCH_LIMIT,
   DEMO_CLEANUP_MAX_USERS,
   DEMO_TTL_MS,
@@ -223,6 +224,7 @@ describe('features/demo seed builder and use cases', () => {
         demoUsersCleaned: 2,
         deletedDocuments: 18,
         deletedUsers: 2,
+        storageFilesCleaned: 4,
         errors: 0,
       }),
     }
@@ -243,8 +245,20 @@ describe('features/demo seed builder and use cases', () => {
       demoUsersCleaned: 2,
       deletedDocuments: 18,
       deletedUsers: 2,
+      storageFilesCleaned: 4,
       errors: 0,
     })
+  })
+
+  it('buildDemoUserStoragePrefixes returns deterministic trailing-slash prefixes and rejects unsafe UIDs', () => {
+    expect(buildDemoUserStoragePrefixes('anon-123')).toEqual([
+      'receipts/anon-123/',
+      'loans/anon-123/',
+      'contacts/anon-123/',
+    ])
+    expect(buildDemoUserStoragePrefixes('')).toEqual([])
+    expect(buildDemoUserStoragePrefixes('../evil')).toEqual([])
+    expect(buildDemoUserStoragePrefixes('uid/nested')).toEqual([])
   })
 
   it('isExpiredAnonymousAuthUser matches only anonymous accounts older than 24h and never real accounts', () => {
@@ -288,11 +302,11 @@ describe('features/demo seed builder and use cases', () => {
     ).toBe(false)
   })
 
-  it('PurgeDemoUserWorkspaceUseCase deletes all user docs and optionally deletes anonymous auth user', async () => {
+  it('PurgeDemoUserWorkspaceUseCase deletes all user docs and storage files and optionally deletes anonymous auth user', async () => {
     const cleanupRepo: IDemoCleanupRepository = {
       purgeDemoUserWorkspace: vi
         .fn()
-        .mockResolvedValue({ deletedDocuments: 19 }),
+        .mockResolvedValue({ deletedDocuments: 19, storageFilesCleaned: 3 }),
       deleteAnonymousAuthUser: vi.fn().mockResolvedValue({ deleted: true }),
       cleanupExpiredDemoData: vi.fn(),
     }
@@ -314,6 +328,7 @@ describe('features/demo seed builder and use cases', () => {
     )
     expect(result).toEqual({
       deletedDocuments: 19,
+      storageFilesCleaned: 3,
       authUserDeleted: true,
     })
   })

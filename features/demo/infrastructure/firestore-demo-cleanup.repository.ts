@@ -3,12 +3,13 @@ import { Timestamp, type DocumentReference } from 'firebase-admin/firestore'
 
 import { isExpiredAnonymousAuthUser } from '@/features/demo/domain/demo-cleanup.policy'
 import {
+  buildDemoUserStoragePrefixes,
   DEMO_USER_OWNED_COLLECTIONS,
   type DemoCleanupSummary,
   type IDemoCleanupRepository,
   type PurgeDemoUserResult,
 } from '@/features/demo/domain/demo-seed.types'
-import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin'
+import { getAdminAuth, getAdminDb, getAdminStorage } from '@/lib/firebase-admin'
 
 const USERS_COLLECTION = 'users'
 const SETTINGS_SUBCOLLECTION = 'settings'
@@ -45,11 +46,61 @@ async function commitDeletesInChunks(
 }
 
 export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
+  private getStorageBucket() {
+    const bucketName =
+      process.env.FIREBASE_STORAGE_BUCKET ??
+      process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+
+    return getAdminStorage().bucket(bucketName || undefined)
+  }
+
+  /**
+   * Deletes every file stored under all deterministic Storage prefixes for
+   * `userId` (`receipts/{userId}/`, `loans/{userId}/`, `contacts/{userId}/`).
+   * Wrapped per prefix in try/catch so missing folders or transient storage
+   * errors never abort Firestore/Auth cleanup.
+   */
+  async deleteDemoUserStorageFiles(userId: string): Promise<number> {
+    const prefixes = buildDemoUserStoragePrefixes(userId)
+    if (prefixes.length === 0) {
+      return 0
+    }
+
+    let bucket
+    try {
+      bucket = this.getStorageBucket()
+    } catch (error) {
+      console.error(
+        `[FirestoreDemoCleanupRepository] Failed to resolve storage bucket for demo user ${userId}:`,
+        error
+      )
+      return 0
+    }
+
+    let storageFilesCleaned = 0
+
+    for (const prefix of prefixes) {
+      try {
+        const [files] = await bucket.getFiles({ prefix })
+        await bucket.deleteFiles({ prefix, force: true })
+        storageFilesCleaned += files.length
+      } catch (error) {
+        console.error(
+          `[FirestoreDemoCleanupRepository] Failed to clean storage prefix "${prefix}" for demo user ${userId}:`,
+          error
+        )
+      }
+    }
+
+    return storageFilesCleaned
+  }
+
   /**
    * Queries and deletes ALL Firestore documents belonging to `userId` across
    * every business collection (`loans`, `contacts`, `services`, `servicePayments`,
    * `push_subscriptions`, `notification_logs`), plus `users/{userId}/settings/*`
-   * and `users/{userId}`, regardless of whether individual documents carry `expiresAt`.
+   * and `users/{userId}`, and deletes all files under the user's Firebase Storage
+   * prefixes, regardless of whether individual documents carry `expiresAt`.
    */
   async purgeDemoUserWorkspace(userId: string): Promise<PurgeDemoUserResult> {
     const db = getAdminDb()
@@ -81,11 +132,12 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
       refsToDelete.set(userRef.path, userRef)
     }
 
-    const deletedDocuments = await commitDeletesInChunks(
-      Array.from(refsToDelete.values())
-    )
+    const [deletedDocuments, storageFilesCleaned] = await Promise.all([
+      commitDeletesInChunks(Array.from(refsToDelete.values())),
+      this.deleteDemoUserStorageFiles(userId),
+    ])
 
-    return { deletedDocuments }
+    return { deletedDocuments, storageFilesCleaned }
   }
 
   /**
@@ -131,6 +183,7 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
     const cutoff = Timestamp.fromDate(now)
 
     let deletedDocuments = 0
+    let storageFilesCleaned = 0
     let demoUsersCleaned = 0
     let errors = 0
 
@@ -159,12 +212,16 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
     } while (nextPageToken)
 
     // 2. For each expired anonymous user: batch-delete ALL owned Firestore docs
-    //    (including visitor-created records) and delete the Firebase Auth account.
+    //    (including visitor-created records), delete ALL Firebase Storage files
+    //    under their deterministic prefixes, and delete the Firebase Auth account.
     for (const uid of expiredAnonymousUids) {
       try {
-        const { deletedDocuments: userDocsDeleted } =
-          await this.purgeDemoUserWorkspace(uid)
+        const {
+          deletedDocuments: userDocsDeleted,
+          storageFilesCleaned: userStorageFilesCleaned,
+        } = await this.purgeDemoUserWorkspace(uid)
         deletedDocuments += userDocsDeleted
+        storageFilesCleaned += userStorageFilesCleaned
 
         try {
           await adminAuth.deleteUser(uid)
@@ -247,6 +304,7 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
       demoUsersCleaned,
       deletedUsers: demoUsersCleaned,
       deletedDocuments,
+      storageFilesCleaned,
       errors,
     }
   }

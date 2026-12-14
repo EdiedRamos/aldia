@@ -6,6 +6,7 @@ import { FlaskConicalIcon, Loader2Icon, LogOutIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ExitDemoSessionUseCase } from '@/features/auth/application/exit-demo-session.use-case'
 import { firebaseClientAuthAdapter } from '@/features/auth/infrastructure/firebase-client-auth.adapter'
+import { firebaseClientDemoStorageCleanup } from '@/features/demo/infrastructure/firebase-client-demo-storage.cleanup'
 import {
   completeDemoLogoutAction,
   purgeCurrentDemoDataAction,
@@ -17,6 +18,8 @@ export function DemoBanner() {
   function handleExitDemo() {
     startTransition(async () => {
       const exitDemo = new ExitDemoSessionUseCase({
+        cleanupDemoStorage: () =>
+          firebaseClientDemoStorageCleanup.deleteCurrentUserStorageFiles(),
         purgeDemoData: purgeCurrentDemoDataAction,
         clientAuth: firebaseClientAuthAdapter,
         completeDemoLogout: completeDemoLogoutAction,

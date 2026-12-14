@@ -1,6 +1,7 @@
 import 'server-only'
 import { getDownloadURL } from 'firebase-admin/storage'
 
+import { buildServiceReceiptPath } from '@/features/services/domain/receipt.policy'
 import type {
   IReceiptStorage,
   UploadedReceiptResult,
@@ -28,9 +29,13 @@ export class FirebaseReceiptStorage implements IReceiptStorage {
     contentType,
     extension,
   }: UploadReceiptParams): Promise<UploadedReceiptResult> {
-    const cleanExtension = extension.replace(/^\./, '').toLowerCase() || 'bin'
     const fileStem = fileKey?.trim() || period
-    const receiptPath = `receipts/${userId}/${serviceId}/${fileStem}.${cleanExtension}`
+    const receiptPath = buildServiceReceiptPath(
+      userId,
+      serviceId,
+      fileStem,
+      extension
+    )
     const bucket = this.getBucket()
     const file = bucket.file(receiptPath)
 
