@@ -14,6 +14,7 @@ export type ReceiptPolicyErrorCode =
   | 'FILE_TOO_LARGE'
   | 'UNSUPPORTED_MIME_TYPE'
   | 'RECEIPT_ALREADY_EXISTS'
+  | 'INVALID_PATH_SEGMENT'
 
 export class ReceiptPolicyError extends Error {
   readonly code: ReceiptPolicyErrorCode
@@ -123,6 +124,45 @@ export function resolveReceiptExtension(
   }
 
   return 'jpg'
+}
+
+/**
+ * Builds the canonical private storage path for service receipts:
+ * `receipts/${userId}/${serviceId}/${fileStem}.${ext}`.
+ */
+export function buildServiceReceiptPath(
+  userId: string,
+  serviceId: string,
+  fileStem: string,
+  extension: string
+): string {
+  const safeUserId = userId.trim()
+  const safeServiceId = serviceId.trim()
+  const safeFileStem = fileStem.trim()
+
+  if (
+    !safeUserId ||
+    !safeServiceId ||
+    !safeFileStem ||
+    safeUserId.includes('/') ||
+    safeUserId.includes('\\') ||
+    safeUserId.includes('..') ||
+    safeServiceId.includes('/') ||
+    safeServiceId.includes('\\') ||
+    safeServiceId.includes('..') ||
+    safeFileStem.includes('/') ||
+    safeFileStem.includes('\\') ||
+    safeFileStem.includes('..')
+  ) {
+    throw new ReceiptPolicyError(
+      'INVALID_PATH_SEGMENT',
+      'Invalid userId, serviceId, or fileStem for service receipt path',
+      'No se pudo construir la ruta del comprobante.'
+    )
+  }
+
+  const cleanExtension = sanitizeExtension(extension) ?? 'bin'
+  return `receipts/${safeUserId}/${safeServiceId}/${safeFileStem}.${cleanExtension}`
 }
 
 /**

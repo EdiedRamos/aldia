@@ -6,6 +6,12 @@ const mocks = vi.hoisted(() => {
   const listUsers = vi.fn()
   const deleteUserAdmin = vi.fn()
   const getUserAdmin = vi.fn()
+  const getFilesAdmin = vi.fn()
+  const deleteFilesAdmin = vi.fn()
+  const storageBucketAdmin = vi.fn()
+  const storageRefClient = vi.fn()
+  const listAllClient = vi.fn()
+  const deleteObjectClient = vi.fn()
 
   const docsByCollection: Record<string, Array<{ ref: { path: string } }>> = {}
   const userDocsById: Record<
@@ -68,12 +74,19 @@ const mocks = vi.hoisted(() => {
     listUsers,
     deleteUserAdmin,
     getUserAdmin,
+    getFilesAdmin,
+    deleteFilesAdmin,
+    storageBucketAdmin,
+    storageRefClient,
+    listAllClient,
+    deleteObjectClient,
     docsByCollection,
     userDocsById,
     db,
     deleteUserClient: vi.fn(),
     signOutClient: vi.fn(),
     clientAuthState: { currentUser: null as unknown },
+    clientStorageState: { app: 'mock-storage' },
   }
 })
 
@@ -84,6 +97,9 @@ vi.mock('@/lib/firebase-admin', () => ({
     deleteUser: mocks.deleteUserAdmin,
     getUser: mocks.getUserAdmin,
   }),
+  getAdminStorage: () => ({
+    bucket: mocks.storageBucketAdmin,
+  }),
 }))
 
 vi.mock('firebase/auth', () => ({
@@ -92,13 +108,23 @@ vi.mock('firebase/auth', () => ({
   signOut: mocks.signOutClient,
 }))
 
+vi.mock('firebase/storage', () => ({
+  ref: mocks.storageRefClient,
+  listAll: mocks.listAllClient,
+  deleteObject: mocks.deleteObjectClient,
+}))
+
 vi.mock('@/lib/firebase', () => ({
   get auth() {
     return mocks.clientAuthState
   },
+  get storage() {
+    return mocks.clientStorageState
+  },
 }))
 
 import { FirebaseClientAuthAdapter } from '@/features/auth/infrastructure/firebase-client-auth.adapter'
+import { FirebaseClientDemoStorageCleanup } from '@/features/demo/infrastructure/firebase-client-demo-storage.cleanup'
 import { FirestoreDemoCleanupRepository } from '@/features/demo/infrastructure/firestore-demo-cleanup.repository'
 
 describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
@@ -114,10 +140,22 @@ describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
     mocks.deleteUserAdmin.mockResolvedValue(undefined)
     mocks.signOutClient.mockResolvedValue(undefined)
     mocks.clientAuthState.currentUser = null
+    mocks.getFilesAdmin.mockResolvedValue([[]])
+    mocks.deleteFilesAdmin.mockResolvedValue(undefined)
+    mocks.storageBucketAdmin.mockReturnValue({
+      getFiles: mocks.getFilesAdmin,
+      deleteFiles: mocks.deleteFilesAdmin,
+    })
+    mocks.storageRefClient.mockImplementation(
+      (_storage: unknown, path: string) => ({ fullPath: path })
+    )
+    mocks.listAllClient.mockResolvedValue({ items: [], prefixes: [] })
+    mocks.deleteObjectClient.mockResolvedValue(undefined)
   })
 
-  it('cleanupExpiredDemoData discovers expired anonymous users via adminAuth.listUsers(), deletes all owned docs (including visitor-created) and Auth user', async () => {
+  it('cleanupExpiredDemoData discovers expired anonymous users via adminAuth.listUsers(), deletes all owned docs, storage files, and Auth user in order', async () => {
     const now = new Date('2026-06-16T15:00:00.000Z')
+    const callOrder: string[] = []
 
     mocks.listUsers.mockResolvedValue({
       users: [
@@ -165,6 +203,31 @@ describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
       ],
     }
 
+    mocks.getFilesAdmin.mockImplementation(
+      async ({ prefix }: { prefix: string }) => {
+        if (prefix === 'receipts/expired-anon-user/') {
+          return [[{ name: 'receipts/expired-anon-user/s1/2026-06.webp' }]]
+        }
+        if (prefix === 'loans/expired-anon-user/') {
+          return [
+            [
+              { name: 'loans/expired-anon-user/l1/disbursement.webp' },
+              { name: 'loans/expired-anon-user/l1/payment_1.pdf' },
+            ],
+          ]
+        }
+        return [[]]
+      }
+    )
+    mocks.deleteFilesAdmin.mockImplementation(
+      async ({ prefix }: { prefix: string }) => {
+        callOrder.push(`storage:${prefix}`)
+      }
+    )
+    mocks.deleteUserAdmin.mockImplementation(async (uid: string) => {
+      callOrder.push(`auth:${uid}`)
+    })
+
     const repo = new FirestoreDemoCleanupRepository()
     const summary = await repo.cleanupExpiredDemoData({
       now,
@@ -175,6 +238,24 @@ describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
     expect(mocks.listUsers).toHaveBeenCalledTimes(1)
     expect(mocks.deleteUserAdmin).toHaveBeenCalledTimes(1)
     expect(mocks.deleteUserAdmin).toHaveBeenCalledWith('expired-anon-user')
+    expect(mocks.deleteFilesAdmin).toHaveBeenCalledWith({
+      prefix: 'receipts/expired-anon-user/',
+      force: true,
+    })
+    expect(mocks.deleteFilesAdmin).toHaveBeenCalledWith({
+      prefix: 'loans/expired-anon-user/',
+      force: true,
+    })
+    expect(mocks.deleteFilesAdmin).toHaveBeenCalledWith({
+      prefix: 'contacts/expired-anon-user/',
+      force: true,
+    })
+    expect(callOrder).toEqual([
+      'storage:receipts/expired-anon-user/',
+      'storage:loans/expired-anon-user/',
+      'storage:contacts/expired-anon-user/',
+      'auth:expired-anon-user',
+    ])
 
     const deletedPaths = mocks.batchDelete.mock.calls.map(
       (call) => (call[0] as { path: string }).path
@@ -195,8 +276,93 @@ describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
       demoUsersCleaned: 1,
       deletedUsers: 1,
       deletedDocuments: 8,
+      storageFilesCleaned: 3,
       errors: 0,
     })
+  })
+
+  it('cleanupExpiredDemoData continues cleaning Firestore and Auth user even if Storage cleanup fails for a prefix', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const now = new Date('2026-06-16T15:00:00.000Z')
+
+    mocks.listUsers.mockResolvedValue({
+      users: [
+        {
+          uid: 'expired-no-files',
+          providerData: [],
+          metadata: { creationTime: 'Mon, 15 Jun 2026 10:00:00 GMT' },
+        },
+      ],
+      pageToken: undefined,
+    })
+    mocks.docsByCollection['loans::expired-no-files'] = [
+      { ref: { path: 'loans/l-1' } },
+    ]
+    mocks.getFilesAdmin.mockRejectedValueOnce(new Error('storage error'))
+    mocks.getFilesAdmin.mockResolvedValue([[]])
+
+    const repo = new FirestoreDemoCleanupRepository()
+    const summary = await repo.cleanupExpiredDemoData({
+      now,
+      limit: 200,
+      maxUsers: 100,
+    })
+
+    expect(mocks.deleteUserAdmin).toHaveBeenCalledWith('expired-no-files')
+    expect(summary).toEqual({
+      demoUsersCleaned: 1,
+      deletedUsers: 1,
+      deletedDocuments: 1,
+      storageFilesCleaned: 0,
+      errors: 0,
+    })
+    consoleSpy.mockRestore()
+  })
+
+  it('FirebaseClientDemoStorageCleanup recursively lists and deletes files for anonymous users and skips real users', async () => {
+    const cleanup = new FirebaseClientDemoStorageCleanup()
+
+    // Non-anonymous user must never have storage files touched
+    mocks.clientAuthState.currentUser = { uid: 'real-user', isAnonymous: false }
+    const realResult = await cleanup.deleteCurrentUserStorageFiles()
+    expect(realResult).toEqual({ deletedFiles: 0 })
+    expect(mocks.listAllClient).not.toHaveBeenCalled()
+
+    // Anonymous user with nested service/loan/contact folders
+    mocks.clientAuthState.currentUser = {
+      uid: 'anon-demo-9',
+      isAnonymous: true,
+    }
+    const loanSubfolder = { fullPath: 'loans/anon-demo-9/loan-1' }
+    const receiptSubfolder = { fullPath: 'receipts/anon-demo-9/svc-1' }
+    const file1 = { fullPath: 'loans/anon-demo-9/loan-1/disbursement.webp' }
+    const file2 = { fullPath: 'loans/anon-demo-9/loan-1/payment_1.pdf' }
+    const file3 = { fullPath: 'receipts/anon-demo-9/svc-1/2026-06.webp' }
+
+    mocks.listAllClient.mockImplementation(
+      async (folderRef: { fullPath: string }) => {
+        if (folderRef.fullPath === 'receipts/anon-demo-9') {
+          return { items: [], prefixes: [receiptSubfolder] }
+        }
+        if (folderRef.fullPath === 'receipts/anon-demo-9/svc-1') {
+          return { items: [file3], prefixes: [] }
+        }
+        if (folderRef.fullPath === 'loans/anon-demo-9') {
+          return { items: [], prefixes: [loanSubfolder] }
+        }
+        if (folderRef.fullPath === 'loans/anon-demo-9/loan-1') {
+          return { items: [file1, file2], prefixes: [] }
+        }
+        return { items: [], prefixes: [] }
+      }
+    )
+
+    const anonResult = await cleanup.deleteCurrentUserStorageFiles()
+    expect(anonResult).toEqual({ deletedFiles: 3 })
+    expect(mocks.deleteObjectClient).toHaveBeenCalledTimes(3)
+    expect(mocks.deleteObjectClient).toHaveBeenCalledWith(file1)
+    expect(mocks.deleteObjectClient).toHaveBeenCalledWith(file2)
+    expect(mocks.deleteObjectClient).toHaveBeenCalledWith(file3)
   })
 
   it('deleteAnonymousAuthUser refuses to delete non-anonymous real users', async () => {

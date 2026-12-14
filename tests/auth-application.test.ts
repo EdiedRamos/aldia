@@ -281,9 +281,12 @@ describe('features/auth/application use cases', () => {
     expect(clientAuth.signOut).toHaveBeenCalledTimes(1)
   })
 
-  it('ExitDemoSessionUseCase purges demo data, deletes anonymous auth user, and completes logout in order', async () => {
+  it('ExitDemoSessionUseCase cleans storage, purges demo data, deletes anonymous auth user, and completes logout in order', async () => {
     const order: string[] = []
     const useCase = new ExitDemoSessionUseCase({
+      cleanupDemoStorage: vi.fn().mockImplementation(async () => {
+        order.push('cleanupStorage')
+      }),
       purgeDemoData: vi.fn().mockImplementation(async () => {
         order.push('purge')
       }),
@@ -300,12 +303,20 @@ describe('features/auth/application use cases', () => {
 
     await useCase.execute()
 
-    expect(order).toEqual(['purge', 'deleteUser', 'completeLogout'])
+    expect(order).toEqual([
+      'cleanupStorage',
+      'purge',
+      'deleteUser',
+      'completeLogout',
+    ])
   })
 
-  it('ExitDemoSessionUseCase still completes logout if purge or client delete fails', async () => {
+  it('ExitDemoSessionUseCase still completes logout if storage cleanup, purge, or client delete fails', async () => {
     const completeDemoLogout = vi.fn().mockResolvedValue(undefined)
     const useCase = new ExitDemoSessionUseCase({
+      cleanupDemoStorage: vi
+        .fn()
+        .mockRejectedValue(new Error('storage cleanup failed')),
       purgeDemoData: vi.fn().mockRejectedValue(new Error('purge failed')),
       clientAuth: {
         deleteCurrentAnonymousUser: vi
