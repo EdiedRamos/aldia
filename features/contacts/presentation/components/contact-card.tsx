@@ -162,7 +162,7 @@ export function ContactCard({ contact, onEdit }: ContactCardProps) {
                 {isViaGuarantorOnly && contact.guarantor && (
                   <Badge
                     variant="outline"
-                    className="max-w-full border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                    className="max-w-full border-amber-500/30 bg-amber-500/15 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300"
                   >
                     <UserCheckIcon className="size-3 shrink-0" />
                     <span className="truncate">

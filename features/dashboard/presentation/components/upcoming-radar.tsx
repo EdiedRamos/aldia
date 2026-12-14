@@ -106,8 +106,8 @@ export function UpcomingRadar({
                       className={cn(
                         'flex size-8 shrink-0 items-center justify-center rounded-lg border',
                         isService
-                          ? 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                          : 'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-400'
+                          ? 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/60 dark:text-blue-300'
                       )}
                     >
                       {isService ? (
@@ -129,7 +129,7 @@ export function UpcomingRadar({
                           className={cn(
                             'text-[11px]',
                             relative.urgent
-                              ? 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                              ? 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:border-amber-500/35 dark:bg-amber-950/60 dark:text-amber-300'
                               : 'text-muted-foreground'
                           )}
                         >
@@ -150,7 +150,7 @@ export function UpcomingRadar({
                     ) : (
                       <Badge
                         variant="outline"
-                        className="border-amber-500/25 bg-amber-500/10 text-[11px] text-amber-700 dark:text-amber-400"
+                        className="border-amber-500/25 bg-amber-500/10 text-[11px] text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300"
                       >
                         Servicio
                       </Badge>

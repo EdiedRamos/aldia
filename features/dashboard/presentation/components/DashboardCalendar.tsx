@@ -54,19 +54,19 @@ const EVENT_STATUS_META: Record<
   OVERDUE: {
     label: 'Vencido',
     badgeClass:
-      'border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400',
+      'border-red-500/30 bg-red-500/15 text-red-700 dark:border-red-500/30 dark:bg-red-950/60 dark:text-red-300',
     dotClass: 'bg-red-500',
   },
   PENDING: {
     label: 'Pendiente',
     badgeClass:
-      'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+      'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300',
     dotClass: 'bg-amber-500',
   },
   PAID: {
     label: 'Completado',
     badgeClass:
-      'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+      'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300',
     dotClass: 'bg-emerald-500',
   },
 }
@@ -87,7 +87,7 @@ const EVENT_TYPE_META: Record<
     actionLabel: 'Gestionar en Servicios',
     accentClass: 'text-amber-600 dark:text-amber-400',
     pillClass:
-      'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300',
   },
   LOAN_INSTALLMENT: {
     label: 'Cuota',
@@ -95,7 +95,7 @@ const EVENT_TYPE_META: Record<
     actionLabel: 'Gestionar en Préstamos',
     accentClass: 'text-blue-600 dark:text-blue-400',
     pillClass:
-      'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+      'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/60 dark:text-blue-300',
   },
   LOAN_OPEN_INTEREST: {
     label: 'Interés',
@@ -103,7 +103,7 @@ const EVENT_TYPE_META: Record<
     actionLabel: 'Gestionar en Préstamos',
     accentClass: 'text-blue-600 dark:text-blue-400',
     pillClass:
-      'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+      'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/60 dark:text-blue-300',
   },
 }
 
@@ -320,7 +320,7 @@ export function DashboardCalendar({
                     hasOverdue &&
                       cell.isCurrentMonth &&
                       !isSelected &&
-                      'border-red-500/35 bg-red-500/[0.03]'
+                      'border-red-500/35 bg-red-500/[0.03] dark:bg-red-950/25'
                   )}
                 >
                   {/* Top Row: Day Number & Event Count */}
@@ -343,9 +343,9 @@ export function DashboardCalendar({
                         className={cn(
                           'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums',
                           hasOverdue
-                            ? 'bg-red-500/15 text-red-700 dark:text-red-400'
+                            ? 'bg-red-500/15 text-red-700 dark:bg-red-950/60 dark:text-red-300'
                             : allPaid
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                               : 'bg-muted text-muted-foreground'
                         )}
                       >
@@ -459,9 +459,9 @@ export function DashboardCalendar({
                     className={cn(
                       'flex flex-col gap-2.5 rounded-xl border p-3 transition-colors',
                       event.status === 'OVERDUE'
-                        ? 'border-red-500/35 bg-red-500/[0.03]'
+                        ? 'border-red-500/35 bg-red-500/[0.03] dark:bg-red-950/25'
                         : event.status === 'PAID'
-                          ? 'border-emerald-500/25 bg-emerald-500/[0.02]'
+                          ? 'border-emerald-500/25 bg-emerald-500/[0.02] dark:bg-emerald-950/20'
                           : 'bg-card'
                     )}
                   >

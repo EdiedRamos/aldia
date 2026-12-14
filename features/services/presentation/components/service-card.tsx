@@ -54,16 +54,17 @@ const STATUS_BADGE_CONFIG: Record<
   UP_TO_DATE: {
     label: 'Al día',
     className:
-      'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+      'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300',
   },
   PENDING: {
     label: 'Pendiente',
     className:
-      'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+      'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300',
   },
   OVERDUE: {
     label: 'Vencido',
-    className: 'border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400',
+    className:
+      'border-red-500/30 bg-red-500/15 text-red-700 dark:border-red-500/30 dark:bg-red-950/60 dark:text-red-300',
   },
   ARCHIVED: {
     label: 'Archivado',

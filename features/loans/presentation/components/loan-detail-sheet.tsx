@@ -52,6 +52,7 @@ import {
   voidLoanPaymentAction,
 } from '@/features/loans/presentation/actions/loan.actions'
 import type { LoanReceiptAttachTarget } from '@/features/loans/presentation/components/attach-loan-receipt-dialog'
+import { ShareStatementButton } from '@/features/loans/presentation/components/share-statement-button'
 
 interface LoanDetailSheetProps {
   open: boolean
@@ -217,7 +218,7 @@ export function LoanDetailSheet({
               {loan.isViaIntermediary && loan.guarantorContact && (
                 <Badge
                   variant="outline"
-                  className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                  className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300"
                 >
                   <UserCheckIcon className="size-3" />
                   <span>Vía intermediario: {loan.guarantorContact.name}</span>
@@ -232,7 +233,7 @@ export function LoanDetailSheet({
               {loan.interestModel === 'OPEN_ENDED' && (
                 <Badge
                   variant="outline"
-                  className="border-sky-500/30 bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                  className="border-sky-500/30 bg-sky-500/15 text-sky-700 dark:border-sky-500/30 dark:bg-sky-950/60 dark:text-sky-300"
                 >
                   <InfinityIcon className="size-3" />
                   <span>Sin plazo fijo</span>
@@ -294,6 +295,8 @@ export function LoanDetailSheet({
                 </>
               )}
 
+              <ShareStatementButton loan={loan} label="Estado de cuenta" />
+
               {loan.disbursementReceiptPath ? (
                 <Button
                   size="sm"
@@ -331,7 +334,7 @@ export function LoanDetailSheet({
             {loan.interestModel === 'OPEN_ENDED' &&
               loan.interestRate > 0 &&
               loan.status === 'ACTIVE' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs dark:bg-amber-950/35">
                   <div className="flex flex-col">
                     <span className="font-medium text-foreground">
                       Interés mensual vigente ({loan.interestRate}% sobre
@@ -414,17 +417,22 @@ export function LoanDetailSheet({
                             {inst.status === 'PAID' ? (
                               <Badge
                                 variant="outline"
-                                className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                                className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300"
                               >
                                 <CheckCircle2Icon className="size-3" />
                                 <span>Pagada</span>
                               </Badge>
                             ) : isInstOverdue ? (
-                              <Badge variant="destructive">Vencida</Badge>
+                              <Badge
+                                variant="outline"
+                                className="border-red-500/30 bg-red-500/15 text-red-700 dark:border-red-500/30 dark:bg-red-950/60 dark:text-red-300"
+                              >
+                                Vencida
+                              </Badge>
                             ) : inst.status === 'PARTIAL' ? (
                               <Badge
                                 variant="outline"
-                                className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                                className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300"
                               >
                                 Parcial
                               </Badge>

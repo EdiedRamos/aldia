@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { AldiaLogo } from '@/shared/components/aldia-logo'
+import { ThemeToggle } from '@/shared/ui/theme-toggle'
 
 interface Props {
   title: string
@@ -25,6 +26,9 @@ export function SiteHeader({ title }: Props) {
           <AldiaLogo className="size-6" />
         </Link>
         <h1 className="text-base font-medium">{title}</h1>
+        <div className="ml-auto flex items-center">
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   )
