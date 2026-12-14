@@ -5,6 +5,7 @@ import { PlusIcon, ReceiptTextIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PushNotificationToggle } from '@/features/notifications/ui/push-notification-toggle'
 import type {
   EnrichedService,
   ServicesBoard,
@@ -46,6 +47,8 @@ export function ServicesBoardView({ board }: ServicesBoardViewProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
+      <PushNotificationToggle />
+
       <Tabs defaultValue="active" className="w-full">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList>
