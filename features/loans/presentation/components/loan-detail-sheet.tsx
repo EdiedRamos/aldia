@@ -52,6 +52,7 @@ import {
   voidLoanPaymentAction,
 } from '@/features/loans/presentation/actions/loan.actions'
 import type { LoanReceiptAttachTarget } from '@/features/loans/presentation/components/attach-loan-receipt-dialog'
+import { ShareStatementButton } from '@/features/loans/presentation/components/share-statement-button'
 
 interface LoanDetailSheetProps {
   open: boolean
@@ -293,6 +294,8 @@ export function LoanDetailSheet({
                   </Button>
                 </>
               )}
+
+              <ShareStatementButton loan={loan} label="Estado de cuenta" />
 
               {loan.disbursementReceiptPath ? (
                 <Button
