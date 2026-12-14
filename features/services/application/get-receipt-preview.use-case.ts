@@ -33,7 +33,9 @@ export async function getReceiptPreviewUseCase(
 
   const expectedPrefix = `receipts/${userId}/`
   const hasPathTraversal =
-    receiptPath.includes('..') || receiptPath.startsWith('/')
+    receiptPath.includes('..') ||
+    receiptPath.includes('\\') ||
+    receiptPath.startsWith('/')
 
   if (hasPathTraversal || !receiptPath.startsWith(expectedPrefix)) {
     throw new Error(

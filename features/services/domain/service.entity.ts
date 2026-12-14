@@ -1,6 +1,6 @@
 import {
   comparePeriods,
-  getCurrentPeriod,
+  getBogotaDateParts,
   getNextPeriod,
 } from '@/core/domain/period'
 import { resolveReferenceCode } from '@/features/services/domain/reference-code'
@@ -205,7 +205,8 @@ export function evaluateServiceStatus(
     }
   }
 
-  const currentPeriod = getCurrentPeriod(referenceDate)
+  const todayParts = getBogotaDateParts(referenceDate)
+  const currentPeriod = todayParts.period
   const comparison = comparePeriods(nextPendingPeriod, currentPeriod)
 
   if (comparison > 0) {
@@ -226,9 +227,15 @@ export function evaluateServiceStatus(
     }
   }
 
-  const currentDay = referenceDate.getDate()
+  const lastDayOfMonth = new Date(
+    Date.UTC(todayParts.year, todayParts.month, 0)
+  ).getUTCDate()
+  const clampedBillingDay = Math.min(
+    lastDayOfMonth,
+    Math.max(1, Math.floor(service.billingDay))
+  )
   const statusBadge: ServiceStatusBadge =
-    currentDay > service.billingDay ? 'OVERDUE' : 'PENDING'
+    todayParts.day > clampedBillingDay ? 'OVERDUE' : 'PENDING'
 
   return {
     statusBadge,

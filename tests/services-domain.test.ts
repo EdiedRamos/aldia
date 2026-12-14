@@ -68,7 +68,13 @@ function makePayment(
 
 describe('core/domain/period', () => {
   it('computes current and next period properly', () => {
-    expect(getCurrentPeriod(new Date(2026, 10, 18))).toBe('2026-11')
+    expect(getCurrentPeriod(new Date('2026-11-18T12:00:00-05:00'))).toBe(
+      '2026-11'
+    )
+    // 2026-12-01T02:00:00Z is 2026-11-30 21:00 in America/Bogota
+    expect(getCurrentPeriod(new Date('2026-12-01T02:00:00.000Z'))).toBe(
+      '2026-11'
+    )
     expect(getNextPeriod('2026-11')).toBe('2026-12')
     expect(getNextPeriod('2026-12')).toBe('2027-01')
   })
@@ -252,6 +258,40 @@ describe('features/services/domain/service.entity - evaluateServiceStatus', () =
       coveredUntilPeriod: '2026-10',
       resolvedReferenceCode: '2611987654',
     })
+  })
+
+  it('evaluates service status in America/Bogota after 7:00 PM Colombia time and clamps day 31 in February', () => {
+    const service = makeService({
+      startPeriod: '2026-11',
+      billingDay: 15,
+    })
+
+    // 2026-11-16T02:00:00Z is 2026-11-15 21:00 COT -> still due today (PENDING, not OVERDUE)
+    const lateOnDueDay = evaluateServiceStatus(
+      service,
+      [],
+      new Date('2026-11-16T02:00:00.000Z')
+    )
+    expect(lateOnDueDay.statusBadge).toBe('PENDING')
+
+    const endOfMonthService = makeService({
+      startPeriod: '2026-02',
+      billingDay: 31,
+    })
+    expect(
+      evaluateServiceStatus(
+        endOfMonthService,
+        [],
+        new Date('2026-02-28T23:30:00-05:00')
+      ).statusBadge
+    ).toBe('PENDING')
+    expect(
+      evaluateServiceStatus(
+        endOfMonthService,
+        [],
+        new Date('2026-03-01T00:05:00-05:00')
+      ).statusBadge
+    ).toBe('OVERDUE')
   })
 })
 
@@ -535,6 +575,22 @@ describe('features/services/domain/service.schemas', () => {
         name: 'Internet',
         billingDay: 32,
         startPeriod: '2026-13',
+      })
+    ).toThrow()
+
+    expect(() =>
+      createServiceSchema.parse({
+        name: 'Internet',
+        billingDay: 15,
+        startPeriod: '2026-11',
+        paymentUrl: 'javascript:alert(1)',
+      })
+    ).toThrow()
+
+    expect(() =>
+      registerPaymentSchema.parse({
+        serviceId: 'srv-1',
+        monthsCovered: 61,
       })
     ).toThrow()
 

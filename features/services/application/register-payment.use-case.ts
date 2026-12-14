@@ -5,6 +5,7 @@ import {
 } from '@/features/services/domain/receipt.policy'
 import {
   isActiveServicePayment,
+  ServiceDomainError,
   type ServicePayment,
 } from '@/features/services/domain/service.entity'
 import type {
@@ -56,6 +57,14 @@ export async function registerPaymentUseCase(
   )
   if (!service) {
     throw new Error('Service not found or access denied')
+  }
+
+  if (service.status === 'ARCHIVED') {
+    throw new ServiceDomainError(
+      'SERVICE_ARCHIVED',
+      `Cannot register payment on archived service ${service.id}`,
+      'No se pueden registrar pagos en servicios archivados.'
+    )
   }
 
   const periods = generatePeriodRange(
@@ -136,7 +145,12 @@ export async function registerPaymentUseCase(
     }
   })
 
-  await serviceRepository.savePayments(payments)
+  try {
+    await serviceRepository.savePayments(payments)
+  } catch (error) {
+    await receiptStorage.deleteReceipt(receiptPath).catch(() => undefined)
+    throw error
+  }
 
   return payments
 }

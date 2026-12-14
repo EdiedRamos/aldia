@@ -13,18 +13,21 @@ function getAdminApp() {
     if (existing) {
       adminApp = existing
     } else {
-      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
+      const projectId =
+        process.env.FIREBASE_PROJECT_ID?.trim() ||
+        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim()
+      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim()
       const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n')
 
-      if (!clientEmail || !privateKey) {
+      if (!projectId || !clientEmail || !privateKey) {
         throw new Error(
-          'FIREBASE_CLIENT_EMAIL y FIREBASE_PRIVATE_KEY deben estar configurados'
+          'NEXT_PUBLIC_FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL y FIREBASE_PRIVATE_KEY deben estar configurados'
         )
       }
 
       adminApp = initializeApp({
         credential: cert({
-          projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+          projectId,
           clientEmail,
           privateKey,
         }),

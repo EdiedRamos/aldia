@@ -3,7 +3,24 @@ import { z } from 'zod'
 import { PERIOD_REGEX } from '@/core/domain/period'
 
 const optionalPaymentUrlSchema = z
-  .union([z.string().trim().url('Debe ser una URL válida.'), z.literal('')])
+  .union([
+    z
+      .string()
+      .trim()
+      .url('Debe ser una URL válida.')
+      .refine(
+        (value) => {
+          try {
+            const protocol = new URL(value).protocol
+            return protocol === 'https:' || protocol === 'http:'
+          } catch {
+            return false
+          }
+        },
+        { message: 'La URL de pago debe iniciar con http:// o https://.' }
+      ),
+    z.literal(''),
+  ])
   .optional()
 
 export const createServiceSchema = z.object({
@@ -44,6 +61,7 @@ export const registerPaymentSchema = z.object({
     .number()
     .int('La cantidad de meses debe ser un número entero.')
     .min(1, 'Debe cubrir al menos 1 mes.')
+    .max(60, 'No puedes cubrir más de 60 meses en un solo registro.')
     .default(1),
   receiptUrl: z
     .string()

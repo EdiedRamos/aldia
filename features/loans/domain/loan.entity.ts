@@ -116,13 +116,17 @@ export const INTEREST_MODEL_DESCRIPTIONS: Record<LoanInterestModel, string> = {
 }
 
 /**
- * Rounds a monetary amount safely to 2 decimal places, normalizing `-0` to `0`.
+ * Rounds a monetary amount safely to 2 decimal places using magnitude-scaled
+ * epsilon correction to prevent binary floating-point midpoint drift (e.g. `35.855`),
+ * normalizing `-0` to `0`.
  */
 export function roundCurrency(value: number): number {
   if (!Number.isFinite(value)) {
     return 0
   }
-  const rounded = Math.round((value + Number.EPSILON) * 100) / 100
+  const scaledEpsilon = Number.EPSILON * Math.max(1, Math.abs(value)) * 4
+  const adjusted = value < 0 ? value - scaledEpsilon : value + scaledEpsilon
+  const rounded = Math.round(adjusted * 100) / 100
   return Object.is(rounded, -0) ? 0 : rounded
 }
 
@@ -345,7 +349,8 @@ export function buildLoanReminderMessage(
 }
 
 /**
- * Builds a `https://wa.me/...` URL with a prefilled URL-encoded reminder message.
+ * Builds a UTF-8 safe `https://api.whatsapp.com/send` URL with an optional
+ * prefilled URL-encoded reminder message.
  */
 export function buildLoanWhatsAppUrl(
   e164Phone: string,
@@ -354,7 +359,7 @@ export function buildLoanWhatsAppUrl(
   const digits = e164Phone.replace(/\D/g, '')
   const trimmedMessage = message.trim()
   if (!trimmedMessage) {
-    return `https://wa.me/${digits}`
+    return `https://api.whatsapp.com/send?phone=${digits}`
   }
-  return `https://wa.me/${digits}?text=${encodeURIComponent(trimmedMessage)}`
+  return `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(trimmedMessage)}`
 }

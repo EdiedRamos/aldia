@@ -9,6 +9,7 @@ import {
   getOpenEndedInterestBreakdown,
   isOpenEndedWithInterest,
   LoanDomainError,
+  roundCurrency,
   type Loan,
 } from '@/features/loans/domain/loan.entity'
 import {
@@ -46,6 +47,7 @@ import {
   calculateLoanSchedule,
   diffCalendarDays,
   evaluateLoanEffectiveStatus,
+  formatReferenceDateToIsoDate,
   getOpenEndedCurrentInterestDue,
   isValidIsoDate,
   recalculateLoanStateFromPayments,
@@ -685,7 +687,9 @@ describe('features/loans/domain/loan.policy & schemas & WhatsApp helpers', () =>
     expect(message).toContain('4 días')
 
     const url = buildLoanWhatsAppUrl('+573001234567', message)
-    expect(url.startsWith('https://wa.me/573001234567?text=')).toBe(true)
+    expect(
+      url.startsWith('https://api.whatsapp.com/send?phone=573001234567&text=')
+    ).toBe(true)
   })
 })
 
@@ -1369,5 +1373,110 @@ describe('features/loans/domain/loan-whatsapp-template', () => {
       thirdPartyLoanTemplate: 'Hola {{nombre}}, cuota de {{deudor}}.',
     })
     expect(repo.saveWhatsAppTemplates).toHaveBeenCalledWith('user-1', saved)
+  })
+})
+
+describe('features/loans/domain - financial precision & America/Bogota audit guards', () => {
+  it('rounds tricky binary floating-point midpoints accurately without drift', () => {
+    expect(roundCurrency(0.1 + 0.2)).toBe(0.3)
+    expect(roundCurrency(1.005)).toBe(1.01)
+    expect(roundCurrency(35.855)).toBe(35.86)
+    expect(roundCurrency(1_000_000.005)).toBe(1_000_000.01)
+    expect(roundCurrency(-1.005)).toBe(-1.01)
+    expect(roundCurrency(-0)).toBe(0)
+  })
+
+  it('never marks a loan or installment as PAID with $0.01 remaining and rejects $0.01 overpayments', () => {
+    const loan = makeLoan({
+      principalAmount: 100,
+      totalPrincipalDue: 100,
+      totalInterestDue: 0,
+      interestModel: 'SINGLE_PAYMENT',
+      installments: [
+        {
+          installmentNumber: 1,
+          dueDate: '2026-11-15',
+          principalDue: 100,
+          interestDue: 0,
+          lateFeeDue: 0,
+          paidAmount: 0,
+          status: 'PENDING',
+        },
+      ],
+    })
+
+    // $0.01 overpayment must be rejected
+    expect(() =>
+      applyPaymentToLoan(loan, 100.01, {
+        id: 'pay-over',
+        paidAt: '2026-11-10T15:00:00.000Z',
+        receiptPath: null,
+        notes: null,
+      })
+    ).toThrow(LoanDomainError)
+
+    // $99.99 payment must keep loan ACTIVE and installment PARTIAL (not PAID)
+    const almostPaid = applyPaymentToLoan(loan, 99.99, {
+      id: 'pay-9999',
+      paidAt: '2026-11-10T15:00:00.000Z',
+      receiptPath: null,
+      notes: null,
+    })
+    expect(almostPaid.status).toBe('ACTIVE')
+    expect(almostPaid.installments[0]?.status).toBe('PARTIAL')
+    expect(almostPaid.paidPrincipal).toBe(99.99)
+
+    // $0.01 partial payment must transition PENDING -> PARTIAL
+    const tinyPayment = applyPaymentToLoan(loan, 0.01, {
+      id: 'pay-0001',
+      paidAt: '2026-11-10T15:00:00.000Z',
+      receiptPath: null,
+      notes: null,
+    })
+    expect(tinyPayment.installments[0]?.status).toBe('PARTIAL')
+  })
+
+  it('rejects lowering lateFeeDue below already paid amount on a partial installment', () => {
+    const partialLoan = makeLoan({
+      installments: [
+        {
+          installmentNumber: 1,
+          dueDate: '2026-11-15',
+          principalDue: 100,
+          interestDue: 0,
+          lateFeeDue: 50,
+          paidAmount: 120,
+          status: 'PARTIAL',
+        },
+      ],
+    })
+
+    expect(() =>
+      applyInstallmentUpdate(partialLoan, 1, { lateFeeDue: 10 })
+    ).toThrow(LoanDomainError)
+  })
+
+  it('evaluates business dates strictly in America/Bogota after 7:00 PM Colombia time (00:00+ UTC)', () => {
+    // 2026-11-16T02:30:00Z is 2026-11-15 21:30 in America/Bogota
+    const lateEveningBogota = new Date('2026-11-16T02:30:00.000Z')
+    expect(formatReferenceDateToIsoDate(lateEveningBogota)).toBe('2026-11-15')
+
+    const loan = makeLoan({
+      installments: [
+        {
+          installmentNumber: 1,
+          dueDate: '2026-11-15',
+          principalDue: 100_000,
+          interestDue: 0,
+          lateFeeDue: 0,
+          paidAmount: 0,
+          status: 'PENDING',
+        },
+      ],
+    })
+
+    const evaluated = evaluateLoanEffectiveStatus(loan, lateEveningBogota)
+    expect(evaluated.effectiveStatus).toBe('ACTIVE')
+    expect(evaluated.isOverdue).toBe(false)
   })
 })

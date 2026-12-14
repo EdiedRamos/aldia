@@ -82,6 +82,7 @@ function formatPaymentDate(value: Date | string): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'America/Bogota',
   }).format(parsed)
 }
 

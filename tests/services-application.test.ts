@@ -636,4 +636,81 @@ describe('features/services/application use cases', () => {
     })
     expect(serviceRepository.savePayments).toHaveBeenCalledWith(newPayments)
   })
+
+  it('registerPaymentUseCase rejects payments on ARCHIVED services and rolls back receipt on repository failure', async () => {
+    const archivedService: Service = {
+      id: 's-arch',
+      userId: 'u1',
+      name: 'Servicio Archivado',
+      billingDay: 15,
+      startPeriod: '2026-10',
+      status: 'ARCHIVED',
+      createdAt: '2026-10-01T00:00:00Z',
+    }
+
+    const archivedRepo = createMockRepository({
+      findById: vi.fn().mockResolvedValue(archivedService),
+    })
+    const receiptStorage = createMockReceiptStorage()
+
+    await expect(
+      registerPaymentUseCase(
+        {
+          userId: 'u1',
+          serviceId: 's-arch',
+          startPeriod: '2026-11',
+          monthsCovered: 1,
+          buffer: Buffer.from('receipt'),
+          contentType: 'image/jpeg',
+        },
+        { serviceRepository: archivedRepo, receiptStorage }
+      )
+    ).rejects.toMatchObject({ code: 'SERVICE_ARCHIVED' })
+    expect(receiptStorage.uploadReceipt).not.toHaveBeenCalled()
+
+    const activeService: Service = {
+      ...archivedService,
+      id: 's-active',
+      status: 'ACTIVE',
+    }
+    const failingRepo = createMockRepository({
+      findById: vi.fn().mockResolvedValue(activeService),
+      findPaymentsByUserId: vi.fn().mockResolvedValue([]),
+      savePayments: vi
+        .fn()
+        .mockRejectedValue(new Error('firestore write error')),
+    })
+
+    await expect(
+      registerPaymentUseCase(
+        {
+          userId: 'u1',
+          serviceId: 's-active',
+          startPeriod: '2026-11',
+          monthsCovered: 1,
+          buffer: Buffer.from('receipt'),
+          contentType: 'image/jpeg',
+        },
+        { serviceRepository: failingRepo, receiptStorage }
+      )
+    ).rejects.toThrow('firestore write error')
+
+    expect(receiptStorage.deleteReceipt).toHaveBeenCalledWith(
+      'receipts/u1/s1/2026-11.jpg'
+    )
+  })
+
+  it('getReceiptPreviewUseCase blocks backslash path traversal', async () => {
+    const receiptStorage = createMockReceiptStorage()
+
+    await expect(
+      getReceiptPreviewUseCase(
+        {
+          userId: 'u1',
+          receiptPath: 'receipts/u1\\..\\u2/s1/2026-11.jpg',
+        },
+        { receiptStorage }
+      )
+    ).rejects.toThrow(/forbidden/i)
+  })
 })
