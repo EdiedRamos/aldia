@@ -173,7 +173,8 @@ function PdfPageCanvas({
     <div className="flex w-full flex-col items-center gap-1.5">
       <div
         className={cn(
-          'relative flex w-full justify-center overflow-hidden rounded-lg border bg-white shadow-xs',
+          'relative flex w-full justify-center overflow-hidden rounded-lg border shadow-xs',
+          pageError ? 'bg-card' : 'bg-white',
           isRendering && 'min-h-40 items-center'
         )}
       >

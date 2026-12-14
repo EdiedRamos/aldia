@@ -1,8 +1,12 @@
 import { LoginForm } from '@/components/login-form'
+import { ThemeToggle } from '@/shared/ui/theme-toggle'
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+    <div className="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+      <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-sm">
         <LoginForm />
       </div>

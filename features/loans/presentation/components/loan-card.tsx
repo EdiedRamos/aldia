@@ -157,7 +157,10 @@ export function LoanCard({
     switch (loan.effectiveStatus) {
       case 'OVERDUE':
         return (
-          <Badge variant="destructive" className="gap-1">
+          <Badge
+            variant="outline"
+            className="gap-1 border-red-500/30 bg-red-500/15 text-red-700 dark:border-red-500/30 dark:bg-red-950/60 dark:text-red-300"
+          >
             <AlertTriangleIcon className="size-3" />
             <span>
               Vencido · {loan.overdueDays}{' '}
@@ -169,7 +172,7 @@ export function LoanCard({
         return (
           <Badge
             variant="outline"
-            className="gap-1 border-sky-500/30 bg-sky-500/15 text-sky-700 dark:text-sky-300"
+            className="gap-1 border-sky-500/30 bg-sky-500/15 text-sky-700 dark:border-sky-500/30 dark:bg-sky-950/60 dark:text-sky-300"
           >
             <InfinityIcon className="size-3" />
             <span>Sin plazo fijo</span>
@@ -179,7 +182,7 @@ export function LoanCard({
         return (
           <Badge
             variant="outline"
-            className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+            className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300"
           >
             <CheckCircle2Icon className="size-3" />
             <span>Al día</span>
@@ -189,7 +192,7 @@ export function LoanCard({
         return (
           <Badge
             variant="outline"
-            className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+            className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300"
           >
             <CheckCircle2Icon className="size-3" />
             <span>Pagado</span>
@@ -322,7 +325,7 @@ export function LoanCard({
               {loan.isViaIntermediary && loan.guarantorContact && (
                 <Badge
                   variant="outline"
-                  className="max-w-full border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                  className="max-w-full border-amber-500/30 bg-amber-500/15 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300"
                 >
                   <UserCheckIcon className="size-3 shrink-0" />
                   <span className="truncate">
@@ -421,8 +424,8 @@ export function LoanCard({
                   <div
                     className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs ${
                       loan.isOverdue
-                        ? 'border-destructive/30 bg-destructive/5'
-                        : 'border-amber-500/25 bg-amber-500/5'
+                        ? 'border-red-500/30 bg-red-500/5 dark:bg-red-950/35'
+                        : 'border-amber-500/25 bg-amber-500/5 dark:bg-amber-950/30'
                     }`}
                   >
                     <div className="flex flex-col">
@@ -446,7 +449,7 @@ export function LoanCard({
                     </span>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-xs dark:bg-sky-950/30">
                     <span className="flex items-center gap-1.5 font-medium text-sky-700 dark:text-sky-300">
                       <InfinityIcon className="size-3.5" />
                       Sin plazo fijo · 0% interés

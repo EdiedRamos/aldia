@@ -217,8 +217,8 @@ export function WhatsAppTemplatesDialog({
               className="w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
             />
 
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3 dark:bg-emerald-950/30">
+              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                 <SparklesIcon className="size-3" />
                 <span>Vista previa en tiempo real</span>
               </div>
@@ -246,7 +246,7 @@ export function WhatsAppTemplatesDialog({
                 </Label>
                 <Badge
                   variant="outline"
-                  className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-400"
+                  className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300"
                 >
                   Vía intermediario
                 </Badge>
@@ -292,8 +292,8 @@ export function WhatsAppTemplatesDialog({
               className="w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
             />
 
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3 dark:bg-emerald-950/30">
+              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                 <SparklesIcon className="size-3" />
                 <span>Vista previa en tiempo real (enviado al codeudor)</span>
               </div>
