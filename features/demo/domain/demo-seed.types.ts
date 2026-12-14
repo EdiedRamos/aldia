@@ -26,6 +26,31 @@ export const DEMO_USER_OWNED_COLLECTIONS = [
   'notification_logs',
 ] as const
 
+export const DEMO_USER_STORAGE_ROOTS = [
+  'receipts',
+  'loans',
+  'contacts',
+] as const
+
+/**
+ * Builds every deterministic Firebase Storage prefix owned by `userId`
+ * (`receipts/{userId}/`, `loans/{userId}/`, `contacts/{userId}/`).
+ * Trailing slashes prevent prefix collisions between similar UIDs.
+ */
+export function buildDemoUserStoragePrefixes(userId: string): string[] {
+  const safeUserId = userId.trim()
+  if (
+    !safeUserId ||
+    safeUserId.includes('/') ||
+    safeUserId.includes('\\') ||
+    safeUserId.includes('..')
+  ) {
+    return []
+  }
+
+  return DEMO_USER_STORAGE_ROOTS.map((root) => `${root}/${safeUserId}/`)
+}
+
 export interface DemoMetadata {
   isDemo: true
   expiresAt: Date
@@ -111,11 +136,21 @@ export interface DemoCleanupSummary {
   demoUsersCleaned: number
   deletedDocuments: number
   deletedUsers: number
+  storageFilesCleaned: number
   errors: number
 }
 
 export interface PurgeDemoUserResult {
   deletedDocuments: number
+  storageFilesCleaned: number
+}
+
+export interface DemoStorageCleanupResult {
+  deletedFiles: number
+}
+
+export interface IClientDemoStorageCleanup {
+  deleteCurrentUserStorageFiles(): Promise<DemoStorageCleanupResult>
 }
 
 export interface IDemoWorkspaceRepository {

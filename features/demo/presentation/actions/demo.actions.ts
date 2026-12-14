@@ -15,23 +15,28 @@ import { getCurrentUser } from '@/lib/auth'
 export async function purgeCurrentDemoDataAction(): Promise<{
   ok: boolean
   deletedDocuments: number
+  storageFilesCleaned: number
 }> {
   const user = await getCurrentUser()
   if (!user?.uid || !user.isDemo) {
-    return { ok: false, deletedDocuments: 0 }
+    return { ok: false, deletedDocuments: 0, storageFilesCleaned: 0 }
   }
 
   try {
     const result = await demoContainer.purgeDemoUserWorkspace(user.uid, {
       deleteAuthAccount: false,
     })
-    return { ok: true, deletedDocuments: result.deletedDocuments }
+    return {
+      ok: true,
+      deletedDocuments: result.deletedDocuments,
+      storageFilesCleaned: result.storageFilesCleaned,
+    }
   } catch (error) {
     console.error(
       '[purgeCurrentDemoDataAction] Failed to purge demo data:',
       error
     )
-    return { ok: false, deletedDocuments: 0 }
+    return { ok: false, deletedDocuments: 0, storageFilesCleaned: 0 }
   }
 }
 

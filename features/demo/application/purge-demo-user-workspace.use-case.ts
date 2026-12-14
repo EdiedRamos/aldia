@@ -17,9 +17,9 @@ export interface PurgeDemoUserWorkspaceOutput extends PurgeDemoUserResult {
 }
 
 /**
- * Deletes every Firestore document owned by a demo user across all collections
- * (both seeded and visitor-created records), and optionally removes the
- * anonymous Firebase Auth account.
+ * Deletes every Firestore document and Firebase Storage file owned by a demo user
+ * across all collections and prefixes (both seeded and visitor-created records),
+ * and optionally removes the anonymous Firebase Auth account.
  */
 export async function purgeDemoUserWorkspaceUseCase(
   input: PurgeDemoUserWorkspaceInput,
@@ -29,11 +29,12 @@ export async function purgeDemoUserWorkspaceUseCase(
   if (!trimmedUserId) {
     return {
       deletedDocuments: 0,
+      storageFilesCleaned: 0,
       authUserDeleted: false,
     }
   }
 
-  const { deletedDocuments } =
+  const { deletedDocuments, storageFilesCleaned } =
     await demoCleanupRepository.purgeDemoUserWorkspace(trimmedUserId)
 
   let authUserDeleted = false
@@ -45,6 +46,7 @@ export async function purgeDemoUserWorkspaceUseCase(
 
   return {
     deletedDocuments,
+    storageFilesCleaned,
     authUserDeleted,
   }
 }

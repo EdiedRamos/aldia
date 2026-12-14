@@ -1,6 +1,7 @@
 import type { IClientAuthAdapter } from '@/features/auth/domain/auth.repository'
 
 export interface ExitDemoSessionDependencies {
+  cleanupDemoStorage?: () => Promise<unknown>
   purgeDemoData: () => Promise<unknown>
   clientAuth: Pick<IClientAuthAdapter, 'deleteCurrentAnonymousUser'>
   completeDemoLogout: () => Promise<void>
@@ -8,16 +9,31 @@ export interface ExitDemoSessionDependencies {
 
 /**
  * Coordinates immediate teardown of an interactive demo session:
- * 1. Deletes every Firestore document owned by the current anonymous user.
- * 2. Deletes the anonymous Firebase Auth account via `deleteUser(auth.currentUser)`
+ * 1. Lists and deletes every Firebase Storage file under the current anonymous
+ *    user's prefixes while the client Auth session is still active.
+ * 2. Deletes every Firestore document (and any remaining Storage files via Admin SDK)
+ *    owned by the current anonymous user.
+ * 3. Deletes the anonymous Firebase Auth account via `deleteUser(auth.currentUser)`
  *    (falling back safely to `signOut` on `auth/requires-recent-login`).
- * 3. Completes server-side cleanup fallback, clears the session cookie, and redirects to `/login`.
+ * 4. Completes server-side cleanup fallback, clears the session cookie, and redirects to `/login`.
  */
 export async function exitDemoSessionUseCase({
+  cleanupDemoStorage,
   purgeDemoData,
   clientAuth,
   completeDemoLogout,
 }: ExitDemoSessionDependencies): Promise<void> {
+  if (cleanupDemoStorage) {
+    try {
+      await cleanupDemoStorage()
+    } catch (error) {
+      console.error(
+        '[exitDemoSessionUseCase] Failed to clean demo storage files:',
+        error
+      )
+    }
+  }
+
   try {
     await purgeDemoData()
   } catch (error) {
