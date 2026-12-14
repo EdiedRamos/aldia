@@ -4,10 +4,16 @@ import { AppSidebar } from '@/components/app-sidebar'
 import { NavUser } from '@/components/nav-user'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { getCurrentUser } from '@/lib/auth'
+import { DemoBanner } from '@/shared/ui/demo-banner'
 
 async function SidebarUserFooter() {
   const user = await getCurrentUser()
   return user ? <NavUser user={user} /> : null
+}
+
+async function DemoBannerSlot() {
+  const user = await getCurrentUser()
+  return user?.isDemo ? <DemoBanner /> : null
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -29,6 +35,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         }
       />
       <SidebarInset className="pb-[env(safe-area-inset-bottom)]">
+        <Suspense fallback={null}>
+          <DemoBannerSlot />
+        </Suspense>
         {children}
       </SidebarInset>
     </SidebarProvider>

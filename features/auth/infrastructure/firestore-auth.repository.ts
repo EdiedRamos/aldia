@@ -1,5 +1,5 @@
 import 'server-only'
-import { FieldValue } from 'firebase-admin/firestore'
+import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 
 import {
   DEFAULT_USER_PROFILE_POLICY,
@@ -36,11 +36,22 @@ export class FirestoreAuthRepository implements IAuthRepository {
     const userRef = getAdminDb().collection(USERS_COLLECTION).doc(input.uid)
     const existing = await userRef.get()
 
+    const demoFields =
+      input.isDemo === true
+        ? {
+            isDemo: true,
+            ...(input.expiresAt
+              ? { expiresAt: Timestamp.fromDate(input.expiresAt) }
+              : {}),
+          }
+        : {}
+
     const identityFields = {
       email: input.email,
       displayName: input.displayName,
       photoURL: input.photoURL,
       updatedAt: FieldValue.serverTimestamp(),
+      ...demoFields,
     }
 
     if (existing.exists) {

@@ -222,4 +222,29 @@ describe('PushNotificationToggle', () => {
       await screen.findByRole('button', { name: /activar alertas/i })
     ).toBeTruthy()
   })
+
+  it('blocks Web Push subscription in demo mode with an informative tooltip', async () => {
+    const user = userEvent.setup()
+    const getRegistration = vi.fn()
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { getRegistration },
+    })
+
+    render(
+      <PushNotificationToggle vapidPublicKey={SAMPLE_VAPID_PUBLIC_KEY} isDemo />
+    )
+
+    const enableButton = screen.getByRole('button', {
+      name: /activar alertas/i,
+    })
+    expect(enableButton.hasAttribute('disabled')).toBe(true)
+    expect(getRegistration).not.toHaveBeenCalled()
+
+    const trigger = screen.getByLabelText(/disponible en cuentas autorizadas/i)
+    await user.hover(trigger)
+    expect(
+      await screen.findByText('Disponible en cuentas autorizadas')
+    ).toBeTruthy()
+  })
 })

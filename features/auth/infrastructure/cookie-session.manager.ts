@@ -8,12 +8,16 @@ import {
 import type { ISessionManager } from '@/features/auth/domain/auth.repository'
 import {
   decryptSession,
+  DEMO_SESSION_DURATION_SECONDS,
   encryptSession,
   SESSION_COOKIE_NAME,
   SESSION_DURATION_SECONDS,
 } from '@/lib/session'
 
-export function buildSessionCookieConfig(token: string) {
+export function buildSessionCookieConfig(
+  token: string,
+  options?: { isDemo?: boolean }
+) {
   return {
     name: SESSION_COOKIE_NAME,
     value: token,
@@ -21,7 +25,9 @@ export function buildSessionCookieConfig(token: string) {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
-    maxAge: SESSION_DURATION_SECONDS,
+    maxAge: options?.isDemo
+      ? DEMO_SESSION_DURATION_SECONDS
+      : SESSION_DURATION_SECONDS,
   }
 }
 
@@ -32,6 +38,7 @@ export class CookieSessionManager implements ISessionManager {
       email: user.email,
       name: user.name,
       picture: user.avatar || undefined,
+      ...(user.isDemo ? { isDemo: true } : {}),
     })
   }
 
@@ -49,6 +56,7 @@ export class CookieSessionManager implements ISessionManager {
       name: session.name,
       email: session.email,
       avatar: normalizeGooglePhotoUrl(session.picture) ?? '',
+      ...(session.isDemo === true ? { isDemo: true } : {}),
     }
   }
 

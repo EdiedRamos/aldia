@@ -6,12 +6,18 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isAnonymous() {
+      return isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
     match /allowedEmails/{email} {
       allow get: if isAuthenticated()
+        && !isAnonymous()
         && request.auth.token.email != null
         && request.auth.token.email.lower() == email.lower();
       allow list, write: if false;
@@ -21,10 +27,13 @@ service cloud.firestore {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId)
         && request.resource.data.uid == userId
-        && request.resource.data.role == 'user';
+        && request.resource.data.role == 'user'
+        && (!isAnonymous() || request.resource.data.isDemo == true);
       allow update: if isOwner(userId)
         && request.resource.data.uid == resource.data.uid
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.get('isDemo', false) == resource.data.get('isDemo', false)
+        && request.resource.data.get('expiresAt', null) == resource.data.get('expiresAt', null);
       allow delete: if false;
 
       match /settings/{settingId} {

@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createUserSessionUseCase } from '@/features/auth/application/create-user-session.use-case'
 import { getCurrentUserUseCase } from '@/features/auth/application/get-current-user.use-case'
 import { revokeSessionUseCase } from '@/features/auth/application/revoke-session.use-case'
+import { StartDemoSessionUseCase } from '@/features/auth/application/start-demo-session.use-case'
 import {
   AuthDomainError,
   DEFAULT_LOGIN_AUDIT_RETENTION_DAYS,
+  DEMO_USER_EMAIL,
+  DEMO_USER_NAME,
 } from '@/features/auth/domain/auth.entity'
 import type {
   IAuthRepository,
@@ -189,5 +192,89 @@ describe('features/auth/application use cases', () => {
 
     await revokeSessionUseCase({ sessionManager: deps.sessionManager })
     expect(deps.sessionManager.clearSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('createUserSessionUseCase bypasses allowlist, marks isDemo=true, upserts demo profile, and seeds workspace for anonymous identities', async () => {
+    const seedIfEmpty = vi.fn().mockResolvedValue({ seeded: true })
+    const deps = createDeps({
+      tokenVerifier: {
+        verifyIdToken: vi.fn().mockResolvedValue({
+          uid: 'anon-uid-1',
+          isAnonymous: true,
+        }),
+      },
+    })
+
+    const result = await createUserSessionUseCase(
+      { idToken: 'anon-token' },
+      { ...deps, demoWorkspaceSeeder: { seedIfEmpty } }
+    )
+
+    expect(deps.authRepository.findAllowedEmail).not.toHaveBeenCalled()
+    expect(deps.loginAuditRepository.record).not.toHaveBeenCalled()
+    expect(deps.authRepository.upsertUserProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        uid: 'anon-uid-1',
+        email: DEMO_USER_EMAIL,
+        displayName: DEMO_USER_NAME,
+        photoURL: null,
+        isDemo: true,
+        expiresAt: expect.any(Date),
+      })
+    )
+    expect(seedIfEmpty).toHaveBeenCalledWith('anon-uid-1')
+    expect(result).toEqual({
+      user: {
+        uid: 'anon-uid-1',
+        email: DEMO_USER_EMAIL,
+        name: DEMO_USER_NAME,
+        avatar: '',
+        isDemo: true,
+      },
+      sessionToken: 'signed-jwt-token',
+    })
+  })
+
+  it('StartDemoSessionUseCase signs in anonymously and exchanges ID token for a session', async () => {
+    const clientAuth = {
+      signInAnonymously: vi.fn().mockResolvedValue({
+        uid: 'anon-42',
+        idToken: 'anon-id-token',
+      }),
+      signOut: vi.fn().mockResolvedValue(undefined),
+    }
+    const sessionExchange = {
+      createSessionFromIdToken: vi.fn().mockResolvedValue(undefined),
+    }
+
+    const useCase = new StartDemoSessionUseCase({ clientAuth, sessionExchange })
+    const result = await useCase.execute()
+
+    expect(result).toEqual({ uid: 'anon-42' })
+    expect(clientAuth.signInAnonymously).toHaveBeenCalledTimes(1)
+    expect(sessionExchange.createSessionFromIdToken).toHaveBeenCalledWith(
+      'anon-id-token'
+    )
+    expect(clientAuth.signOut).not.toHaveBeenCalled()
+  })
+
+  it('StartDemoSessionUseCase signs out client auth if session exchange fails', async () => {
+    const clientAuth = {
+      signInAnonymously: vi.fn().mockResolvedValue({
+        uid: 'anon-42',
+        idToken: 'anon-id-token',
+      }),
+      signOut: vi.fn().mockResolvedValue(undefined),
+    }
+    const sessionExchange = {
+      createSessionFromIdToken: vi
+        .fn()
+        .mockRejectedValue(new Error('session failed')),
+    }
+
+    const useCase = new StartDemoSessionUseCase({ clientAuth, sessionExchange })
+
+    await expect(useCase.execute()).rejects.toThrow('session failed')
+    expect(clientAuth.signOut).toHaveBeenCalledTimes(1)
   })
 })

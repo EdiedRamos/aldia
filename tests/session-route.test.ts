@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   findAllowedEmail: vi.fn(),
   upsertUserProfile: vi.fn(),
   recordAudit: vi.fn(),
+  seedDemoWorkspace: vi.fn(),
 }))
 
 vi.mock('@/features/auth/infrastructure/firebase-token-verifier', () => ({
@@ -29,8 +30,17 @@ vi.mock(
   })
 )
 
+vi.mock('@/features/demo/infrastructure/demo.container', () => ({
+  demoContainer: {
+    seedDemoWorkspace: mocks.seedDemoWorkspace,
+  },
+}))
+
 import { POST } from '@/app/api/auth/session/route'
-import { SESSION_COOKIE_NAME } from '@/lib/session'
+import {
+  DEMO_SESSION_DURATION_SECONDS,
+  SESSION_COOKIE_NAME,
+} from '@/lib/session'
 
 const ORIGINAL_CLIENT_EMAIL = process.env.FIREBASE_CLIENT_EMAIL
 const ORIGINAL_PRIVATE_KEY = process.env.FIREBASE_PRIVATE_KEY
@@ -50,6 +60,13 @@ describe('POST /api/auth/session', () => {
     process.env.FIREBASE_PRIVATE_KEY = 'test-private-key'
     mocks.upsertUserProfile.mockResolvedValue(undefined)
     mocks.recordAudit.mockResolvedValue(undefined)
+    mocks.seedDemoWorkspace.mockResolvedValue({
+      seeded: true,
+      contactsCreated: 3,
+      loansCreated: 3,
+      servicesCreated: 4,
+      servicePaymentsCreated: 6,
+    })
   })
 
   afterEach(() => {
@@ -204,5 +221,23 @@ describe('POST /api/auth/session', () => {
     const response = await POST(request({ idToken: 'token' }))
 
     expect(response.status).toBe(200)
+  })
+
+  it('allows anonymous demo users automatically, seeds demo workspace, and issues a 24h demo cookie', async () => {
+    mocks.verifyIdToken.mockResolvedValue({
+      uid: 'anon-user-1',
+      isAnonymous: true,
+    })
+
+    const response = await POST(request({ idToken: 'anon-token' }))
+    const body = await response.json()
+    const cookie = response.cookies.get(SESSION_COOKIE_NAME)
+
+    expect(response.status).toBe(200)
+    expect(body).toEqual({ ok: true, isDemo: true })
+    expect(cookie?.value).toBeTruthy()
+    expect(cookie?.maxAge).toBe(DEMO_SESSION_DURATION_SECONDS)
+    expect(mocks.findAllowedEmail).not.toHaveBeenCalled()
+    expect(mocks.seedDemoWorkspace).toHaveBeenCalledWith('anon-user-1')
   })
 })

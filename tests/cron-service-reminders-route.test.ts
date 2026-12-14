@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   sendDueServicePushReminders: vi.fn(),
+  cleanupExpiredDemoData: vi.fn(),
 }))
 
 vi.mock(
@@ -13,6 +14,12 @@ vi.mock(
   })
 )
 
+vi.mock('@/features/demo/infrastructure/demo.container', () => ({
+  demoContainer: {
+    cleanupExpiredDemoData: mocks.cleanupExpiredDemoData,
+  },
+}))
+
 import { GET } from '@/app/api/cron/service-reminders/route'
 import { NotificationDomainError } from '@/features/notifications/domain/push-subscription.entity'
 
@@ -22,6 +29,11 @@ describe('GET /api/cron/service-reminders', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     process.env.CRON_SECRET = 'super-secret-cron-token'
+    mocks.cleanupExpiredDemoData.mockResolvedValue({
+      deletedDocuments: 0,
+      deletedUsers: 0,
+      errors: 0,
+    })
   })
 
   afterEach(() => {
@@ -71,11 +83,16 @@ describe('GET /api/cron/service-reminders', () => {
     expect(mocks.sendDueServicePushReminders).not.toHaveBeenCalled()
   })
 
-  it('executes the daily reminder use case and returns 200 JSON summary when authorized', async () => {
+  it('executes the daily reminder use case and expired demo cleanup and returns 200 JSON summary when authorized', async () => {
     mocks.sendDueServicePushReminders.mockResolvedValue({
       usersProcessed: 3,
       alertsSent: 4,
       expiredCleaned: 1,
+      errors: 0,
+    })
+    mocks.cleanupExpiredDemoData.mockResolvedValue({
+      deletedDocuments: 17,
+      deletedUsers: 1,
       errors: 0,
     })
 
@@ -94,8 +111,42 @@ describe('GET /api/cron/service-reminders', () => {
       alertsSent: 4,
       expiredCleaned: 1,
       errors: 0,
+      demoCleanup: {
+        deletedDocuments: 17,
+        deletedUsers: 1,
+        errors: 0,
+      },
     })
     expect(mocks.sendDueServicePushReminders).toHaveBeenCalledTimes(1)
+    expect(mocks.cleanupExpiredDemoData).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps reminder summary successful if demo cleanup throws', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.sendDueServicePushReminders.mockResolvedValue({
+      usersProcessed: 1,
+      alertsSent: 1,
+      expiredCleaned: 0,
+      errors: 0,
+    })
+    mocks.cleanupExpiredDemoData.mockRejectedValue(new Error('cleanup failed'))
+
+    const response = await GET(
+      new Request('http://localhost:3000/api/cron/service-reminders', {
+        headers: {
+          authorization: 'Bearer super-secret-cron-token',
+        },
+      })
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.demoCleanup).toEqual({
+      deletedDocuments: 0,
+      deletedUsers: 0,
+      errors: 1,
+    })
+    consoleSpy.mockRestore()
   })
 
   it('returns 503 when VAPID push configuration is missing', async () => {
