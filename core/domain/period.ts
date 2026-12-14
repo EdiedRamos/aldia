@@ -1,6 +1,44 @@
 export type Period = string
 
+export const BUSINESS_TIMEZONE = 'America/Bogota'
 export const PERIOD_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/
+
+export interface BusinessDateParts {
+  year: number
+  month: number
+  day: number
+  isoDate: string
+  period: Period
+}
+
+/**
+ * Extracts deterministic calendar parts (`year`, `month`, `day`, `isoDate`, `period`)
+ * for a `Date` strictly in Colombia business time (`America/Bogota`).
+ */
+export function getBogotaDateParts(date: Date = new Date()): BusinessDateParts {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: BUSINESS_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+
+  const yearStr = parts.find((part) => part.type === 'year')?.value ?? '1970'
+  const monthStr = parts.find((part) => part.type === 'month')?.value ?? '01'
+  const dayStr = parts.find((part) => part.type === 'day')?.value ?? '01'
+
+  const year = Number(yearStr)
+  const month = Number(monthStr)
+  const day = Number(dayStr)
+
+  return {
+    year,
+    month,
+    day,
+    isoDate: `${yearStr}-${monthStr}-${dayStr}`,
+    period: formatPeriod(year, month),
+  }
+}
 
 export function isValidPeriod(period: string): period is Period {
   return PERIOD_REGEX.test(period)
@@ -25,7 +63,7 @@ export function formatPeriod(year: number, month: number): Period {
 }
 
 export function getCurrentPeriod(date: Date = new Date()): Period {
-  return formatPeriod(date.getFullYear(), date.getMonth() + 1)
+  return getBogotaDateParts(date).period
 }
 
 export function getNextPeriod(period: string): Period {

@@ -1,3 +1,4 @@
+import { getBogotaDateParts } from '@/core/domain/period'
 import {
   getLoanTotals,
   LoanDomainError,
@@ -14,7 +15,7 @@ import {
 export const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
-const BALANCE_EPSILON = 0.01
+const BALANCE_EPSILON = 0.001
 
 /**
  * Validates that a string is a real calendar date in strict `YYYY-MM-DD` format.
@@ -58,8 +59,8 @@ export function parseIsoDateToUtcMs(isoDate: string): number {
 }
 
 /**
- * Formats a `Date` or `YYYY-MM-DD` string to a `YYYY-MM-DD` string.
- * When passed a `Date`, uses its local calendar components consistently with `core/domain/period.ts`.
+ * Formats a `Date` or `YYYY-MM-DD` string to a `YYYY-MM-DD` string strictly
+ * in Colombia business timezone (`America/Bogota`).
  */
 export function formatReferenceDateToIsoDate(
   referenceDate: Date | string = new Date()
@@ -76,13 +77,10 @@ export function formatReferenceDateToIsoDate(
         'Fecha de referencia inválida.'
       )
     }
-    return formatReferenceDateToIsoDate(parsed)
+    return getBogotaDateParts(parsed).isoDate
   }
 
-  const year = String(referenceDate.getFullYear()).padStart(4, '0')
-  const month = String(referenceDate.getMonth() + 1).padStart(2, '0')
-  const day = String(referenceDate.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return getBogotaDateParts(referenceDate).isoDate
 }
 
 /**
@@ -1055,6 +1053,19 @@ export function applyInstallmentUpdate(
   const nextTotalDue = roundCurrency(
     target.principalDue + target.interestDue + nextLateFeeDue
   )
+  const alreadyCoveredLateFee = roundCurrency(
+    Math.min(target.paidAmount, target.lateFeeDue)
+  )
+  if (
+    nextLateFeeDue < alreadyCoveredLateFee - BALANCE_EPSILON ||
+    nextTotalDue < target.paidAmount - BALANCE_EPSILON
+  ) {
+    throw new LoanDomainError(
+      'INVALID_SCHEDULE',
+      `Cannot reduce lateFeeDue below already paid amount on installment #${installmentNumber}`,
+      'No puedes reducir la mora por debajo del monto ya abonado en esta cuota.'
+    )
+  }
   const nextStatus = resolveInstallmentStatus(target.paidAmount, nextTotalDue)
 
   const updated = loan.installments.map((inst, index) =>
@@ -1063,6 +1074,10 @@ export function applyInstallmentUpdate(
           ...inst,
           dueDate: nextDueDate,
           lateFeeDue: nextLateFeeDue,
+          paidAmount:
+            nextStatus === 'PAID'
+              ? nextTotalDue
+              : roundCurrency(inst.paidAmount),
           status: nextStatus,
         }
       : { ...inst }
@@ -1165,6 +1180,20 @@ function allocatePaymentAcrossInstallments(
   }
 }
 
+function getPaymentChronologicalKey(paidAt: Date | string): number {
+  if (paidAt instanceof Date) {
+    return Number.isNaN(paidAt.getTime()) ? 0 : paidAt.getTime()
+  }
+
+  if (isValidIsoDate(paidAt)) {
+    const [year, month, day] = paidAt.split('-').map(Number)
+    return Date.UTC(year, month - 1, day, 12, 0, 0)
+  }
+
+  const parsed = Date.parse(paidAt)
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
 /**
  * Deterministically rebuilds a loan's `paidPrincipal`, `paidInterest`, every
  * installment's `paidAmount` & `status`, and the global `ACTIVE` vs `PAID` status
@@ -1196,10 +1225,10 @@ export function recalculateLoanStateFromPayments(
     .map((payment, index) => ({ payment, index }))
     .filter(({ payment }) => payment.status !== 'VOIDED')
     .sort((a, b) => {
-      const dateDiff = String(a.payment.paidAt).localeCompare(
-        String(b.payment.paidAt)
-      )
-      return dateDiff !== 0 ? dateDiff : a.index - b.index
+      const timeDiff =
+        getPaymentChronologicalKey(a.payment.paidAt) -
+        getPaymentChronologicalKey(b.payment.paidAt)
+      return timeDiff !== 0 ? timeDiff : a.index - b.index
     })
 
   let paidPrincipal = 0

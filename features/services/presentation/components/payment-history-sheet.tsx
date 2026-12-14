@@ -56,6 +56,7 @@ function formatPaidAtDate(paidAt: Date | string): string {
 
   return new Intl.DateTimeFormat('es-CO', {
     dateStyle: 'medium',
+    timeZone: 'America/Bogota',
   }).format(date)
 }
 

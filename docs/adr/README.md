@@ -1,22 +1,38 @@
 # Architecture Decision Records (ADRs) — aldia
 
-Este directorio documenta de forma formal las decisiones arquitectónicas clave de **aldia**. Cada ADR registra el contexto que motivó la decisión, la solución adoptada, sus consecuencias técnicas/operativas y las alternativas evaluadas y descartadas.
+## ¿Qué es un ADR en aldia?
 
-## Índice de ADRs
-
-| ID                                                     | Título                                                                   | Estado     | Fecha      | Resumen                                                                                                                                                                                                       |
-| ------------------------------------------------------ | ------------------------------------------------------------------------ | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ADR-001](./001-clean-architecture-feature-sliced.md)  | Clean Architecture con organización vertical por dominios                | `Accepted` | 2026-12-03 | Organización feature-sliced (`features/*`, `core/`, `shared/`) con 4 capas estrictas (`domain`, `application`, `infrastructure`, `presentation`) y dependencia unidireccional hacia el dominio puro.          |
-| [ADR-002](./002-auth-session-and-vercel-bundling.md)   | Autenticación Google + whitelist, sesión `HttpOnly` y bundling en Vercel | `Accepted` | 2026-12-03 | Flujo Google Sign-In → `firebase-admin/auth` → `allowedEmails` → cookie JWT `HttpOnly` con `jose@6`, más override `jwks-rsa>jose: 4.15.9` y `serverExternalPackages` para evitar `ERR_REQUIRE_ESM` en Vercel. |
-| [ADR-003](./003-financial-ledger-and-audit-voiding.md) | Libro mayor financiero inmutable y anulación auditada                    | `Accepted` | 2026-12-03 | Desglose directo de capital vivo e intereses en préstamos `OPEN_ENDED` con interés activo, inmutabilidad de comprobantes y anulación auditada (`VOIDED`) restringida al último pago `ACTIVE` en servicios.    |
-| [ADR-004](./004-pwa-mobile-first-and-client-media.md)  | PWA Mobile-First, áreas seguras iOS y compresión multimedia en cliente   | `Accepted` | 2026-12-03 | Distribución PWA en Vercel a `$0`, soporte explícito de `viewportFit: 'cover'` y `env(safe-area-inset-*)`, avatares Google con `referrerPolicy="no-referrer"` y conversión a WebP/HEIC en navegador.          |
-| [ADR-005](./005-whatsapp-cloud-api-automation.md)      | Automatización de recordatorios con WhatsApp Cloud API                   | `Proposed` | 2026-12-03 | Arquitectura lista para activar con SIM/eSIM dedicada, plantillas `UTILITY`, Vercel Cron con `CRON_SECRET`, webhook validado con `X-Hub-Signature-256` e idempotencia determinística en `notification_logs`.  |
+Un **Architecture Decision Record (ADR)** en **aldia** es un documento breve, versionado junto al código fuente, que registra una decisión arquitectónica significativa: el contexto y problema que la motivó, la solución efectivamente implementada, las alternativas descartadas, sus consecuencias positivas y negativas, y las consideraciones de escalabilidad futura. Su objetivo es preservar la memoria técnica del proyecto y alinear a desarrolladores y agentes con la arquitectura real en producción.
 
 ## Convenciones
 
-- **Formato estándar:** cada documento sigue la estructura **Contexto**, **Decisión**, **Consecuencias** y **Alternativas Descartadas**.
-- **Estados admitidos:**
-  - `Proposed`: decisión diseñada y consensuada, pendiente de activación o prerrequisito operativo.
-  - `Accepted`: decisión vigente y reflejada en el código de producción.
-  - `Superseded`: decisión reemplazada por un ADR posterior (enlazado explícitamente).
-- **Idioma:** la documentación arquitectónica y las reglas de dominio se redactan en español, manteniendo los identificadores técnicos, rutas de archivos y símbolos de código exactamente como aparecen en el repositorio.
+### Nomenclatura de archivos
+
+Todos los registros siguen el formato secuencial de 4 dígitos en minúsculas y kebab-case:
+
+```text
+NNNN-titulo-corto.md
+```
+
+Por ejemplo: `0001-clean-architecture-y-organizacion-por-features.md`.
+
+### Estados admitidos
+
+- **`Aceptado`**: decisión vigente y reflejada en el código de producción actual.
+- **`Supersedido`**: decisión reemplazada por un ADR posterior (el documento debe enlazar explícitamente al nuevo ADR).
+- **`Deprecado`**: decisión que ya no aplica porque la funcionalidad o restricción que la motivaba fue retirada.
+
+### Estructura estándar
+
+Cada ADR incluye obligatoriamente las siguientes secciones: **Estado**, **Fecha**, **Contexto y Problema**, **Decisión Tomada**, **Alternativas Descartadas**, **Consecuencias Positivas/Negativas** y **Notas de Escalabilidad**.
+
+## Índice de ADRs
+
+| ID                                                                         | Título                                                                      | Fecha      | Estado     | Resumen                                                                                                                                                                       |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0001](./0001-clean-architecture-y-organizacion-por-features.md)       | Clean Architecture y organización vertical por features                     | 2026-12-14 | `Aceptado` | Estructura vertical en `features/*` (`domain`, `application`, `infrastructure`, `ui`/`presentation`) y capas `core/`/`shared/` con dependencia unidireccional al dominio.     |
+| [ADR-0002](./0002-firebase-auth-firestore-y-aislamiento-por-usuario.md)    | Firebase Auth, Cloud Firestore, aislamiento por usuario y precisión         | 2026-12-14 | `Aceptado` | BaaS Firebase con whitelist, JWT `HttpOnly` validado con `firebase-admin`, aislamiento estricto por `userId` en `firestore.rules`, zona `America/Bogota` y `roundCurrency`.   |
+| [ADR-0003](./0003-pwa-mobile-first-y-sistema-de-temas.md)                  | PWA Mobile-First, soporte iOS standalone y sistema de temas                 | 2026-12-14 | `Aceptado` | PWA instalable en Vercel con `viewport-fit=cover`, áreas seguras iOS, drawers responsivos `@base-ui/react` y tema Claro/Oscuro/Sistema con `next-themes` y tokens `oklch`.    |
+| [ADR-0004](./0004-notificaciones-web-push-nativas-con-vapid.md)            | Notificaciones Web Push nativas con protocolo VAPID y Service Worker propio | 2026-12-14 | `Aceptado` | Estándar Web Push (RFC 8291/8292) con `web-push` y `public/sw.js` frente a FCM/WhatsApp Cloud API, almacenamiento multi-dispositivo en `push_subscriptions` y limpieza `410`. |
+| [ADR-0005](./0005-motor-de-recordatorios-idempotente-y-cron-serverless.md) | Motor diario de recordatorios idempotente y Cron serverless                 | 2026-12-14 | `Aceptado` | Evaluación diaria de servicios (`evaluateServiceReminder`), idempotencia determinística en `notification_logs`, Vercel Cron con `CRON_SECRET` y ruta de escalado Fan-out.     |
+| [ADR-0006](./0006-comprobantes-visuales-client-side-para-prestamos.md)     | Comprobantes visuales de estado de cuenta client-side para préstamos        | 2026-12-14 | `Aceptado` | Captura PNG en navegador con `html-to-image` (`390px` a `3x`), Web Share API / portapapeles y descarga segura, evitando Puppeteer/Playwright para mantener costo `$0`.        |

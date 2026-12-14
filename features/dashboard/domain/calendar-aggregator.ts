@@ -33,7 +33,7 @@ import {
   type ServicePayment,
 } from '@/features/services/domain/service.entity'
 
-const BALANCE_EPSILON = 0.01
+const BALANCE_EPSILON = 0.001
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 const STATUS_SORT_PRIORITY: Record<CalendarEventStatus, number> = {

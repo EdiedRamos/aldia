@@ -25,11 +25,13 @@ export async function subscribePushUseCase(
     keys: rawInput.keys,
   })
 
-  const id = hashPushEndpoint(parsed.endpoint)
+  const id = hashPushEndpoint(parsed.endpoint, rawInput.userId)
   const existingForUser = await deps.pushSubscriptionRepository.listByUserId(
     rawInput.userId
   )
-  const previous = existingForUser.find((record) => record.id === id)
+  const previous = existingForUser.find(
+    (record) => record.id === id || record.endpoint.trim() === parsed.endpoint
+  )
   const nowIso = (deps.now ? deps.now() : new Date()).toISOString()
 
   const record: PushSubscriptionRecord = {

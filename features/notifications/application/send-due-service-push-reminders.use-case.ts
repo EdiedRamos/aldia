@@ -136,7 +136,10 @@ export async function sendDueServicePushRemindersUseCase(
                     {
                       userId,
                       subscriptionId: subscription.id,
-                      error: deleteError,
+                      message:
+                        deleteError instanceof Error
+                          ? deleteError.message
+                          : 'Unknown error',
                     }
                   )
                 }
@@ -158,7 +161,10 @@ export async function sendDueServicePushRemindersUseCase(
                   userId,
                   serviceId: service.id,
                   subscriptionId: subscription.id,
-                  error: sendError,
+                  message:
+                    sendError instanceof Error
+                      ? sendError.message
+                      : 'Unknown error',
                 }
               )
             }

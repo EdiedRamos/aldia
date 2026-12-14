@@ -46,9 +46,17 @@ export async function sendTestPushUseCase(
     rawInput.userId
   )
 
+  const scopedId = parsed.endpoint
+    ? hashPushEndpoint(parsed.endpoint, rawInput.userId)
+    : null
+  const legacyId = parsed.endpoint ? hashPushEndpoint(parsed.endpoint) : null
+
   const targets = parsed.endpoint
     ? userSubscriptions.filter(
-        (record) => record.id === hashPushEndpoint(parsed.endpoint!)
+        (record) =>
+          record.id === scopedId ||
+          record.id === legacyId ||
+          record.endpoint.trim() === parsed.endpoint
       )
     : userSubscriptions
 
