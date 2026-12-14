@@ -1,7 +1,8 @@
-import { signInAnonymously, signOut } from 'firebase/auth'
+import { deleteUser, signInAnonymously, signOut } from 'firebase/auth'
 
 import type {
   AnonymousAuthCredential,
+  DeleteAnonymousUserResult,
   IClientAuthAdapter,
   ISessionExchangeClient,
 } from '@/features/auth/domain/auth.repository'
@@ -19,6 +20,32 @@ export class FirebaseClientAuthAdapter implements IClientAuthAdapter {
     return {
       uid: result.user.uid,
       idToken,
+    }
+  }
+
+  async deleteCurrentAnonymousUser(): Promise<DeleteAnonymousUserResult> {
+    const currentUser = auth.currentUser
+    if (!currentUser) {
+      return { deleted: false }
+    }
+
+    if (!currentUser.isAnonymous) {
+      await signOut(auth).catch(() => {})
+      return { deleted: false }
+    }
+
+    try {
+      await deleteUser(currentUser)
+      return { deleted: true }
+    } catch (error) {
+      const code = (error as { code?: string })?.code
+      await signOut(auth).catch(() => {})
+
+      if (code === 'auth/requires-recent-login') {
+        return { deleted: false, requiresRecentLogin: true }
+      }
+
+      return { deleted: false }
     }
   }
 

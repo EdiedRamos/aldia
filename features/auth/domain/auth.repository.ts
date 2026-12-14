@@ -42,8 +42,14 @@ export interface AnonymousAuthCredential {
   idToken: string
 }
 
+export interface DeleteAnonymousUserResult {
+  deleted: boolean
+  requiresRecentLogin?: boolean
+}
+
 export interface IClientAuthAdapter {
   signInAnonymously(): Promise<AnonymousAuthCredential>
+  deleteCurrentAnonymousUser(): Promise<DeleteAnonymousUserResult>
   signOut(): Promise<void>
 }
 

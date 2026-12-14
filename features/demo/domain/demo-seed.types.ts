@@ -15,6 +15,16 @@ import type {
 export const DEMO_TTL_HOURS = 24
 export const DEMO_TTL_MS = DEMO_TTL_HOURS * 60 * 60 * 1000
 export const DEMO_CLEANUP_BATCH_LIMIT = 200
+export const DEMO_CLEANUP_MAX_USERS = 100
+
+export const DEMO_USER_OWNED_COLLECTIONS = [
+  'loans',
+  'contacts',
+  'services',
+  'servicePayments',
+  'push_subscriptions',
+  'notification_logs',
+] as const
 
 export interface DemoMetadata {
   isDemo: true
@@ -98,9 +108,14 @@ export interface SeedDemoWorkspaceResult {
 }
 
 export interface DemoCleanupSummary {
+  demoUsersCleaned: number
   deletedDocuments: number
   deletedUsers: number
   errors: number
+}
+
+export interface PurgeDemoUserResult {
+  deletedDocuments: number
 }
 
 export interface IDemoWorkspaceRepository {
@@ -109,8 +124,11 @@ export interface IDemoWorkspaceRepository {
 }
 
 export interface IDemoCleanupRepository {
+  purgeDemoUserWorkspace(userId: string): Promise<PurgeDemoUserResult>
+  deleteAnonymousAuthUser(userId: string): Promise<{ deleted: boolean }>
   cleanupExpiredDemoData(params: {
     now: Date
     limit: number
+    maxUsers: number
   }): Promise<DemoCleanupSummary>
 }

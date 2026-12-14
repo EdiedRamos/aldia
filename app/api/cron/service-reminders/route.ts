@@ -48,6 +48,7 @@ export async function GET(request: Request) {
     const summary = await notificationsContainer.sendDueServicePushReminders()
 
     let demoCleanup = {
+      demoUsersCleaned: 0,
       deletedDocuments: 0,
       deletedUsers: 0,
       errors: 0,
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
       demoCleanup = await demoContainer.cleanupExpiredDemoData()
     } catch (cleanupError) {
       demoCleanup = {
+        demoUsersCleaned: 0,
         deletedDocuments: 0,
         deletedUsers: 0,
         errors: 1,
@@ -66,7 +68,14 @@ export async function GET(request: Request) {
       )
     }
 
-    return NextResponse.json({ ...summary, demoCleanup }, { status: 200 })
+    return NextResponse.json(
+      {
+        ...summary,
+        demoUsersCleaned: demoCleanup.demoUsersCleaned,
+        demoCleanup,
+      },
+      { status: 200 }
+    )
   } catch (error) {
     if (
       error instanceof NotificationDomainError &&

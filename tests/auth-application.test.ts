@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createUserSessionUseCase } from '@/features/auth/application/create-user-session.use-case'
+import { ExitDemoSessionUseCase } from '@/features/auth/application/exit-demo-session.use-case'
 import { getCurrentUserUseCase } from '@/features/auth/application/get-current-user.use-case'
 import { revokeSessionUseCase } from '@/features/auth/application/revoke-session.use-case'
 import { StartDemoSessionUseCase } from '@/features/auth/application/start-demo-session.use-case'
@@ -241,6 +242,7 @@ describe('features/auth/application use cases', () => {
         uid: 'anon-42',
         idToken: 'anon-id-token',
       }),
+      deleteCurrentAnonymousUser: vi.fn().mockResolvedValue({ deleted: true }),
       signOut: vi.fn().mockResolvedValue(undefined),
     }
     const sessionExchange = {
@@ -264,6 +266,7 @@ describe('features/auth/application use cases', () => {
         uid: 'anon-42',
         idToken: 'anon-id-token',
       }),
+      deleteCurrentAnonymousUser: vi.fn().mockResolvedValue({ deleted: true }),
       signOut: vi.fn().mockResolvedValue(undefined),
     }
     const sessionExchange = {
@@ -276,5 +279,44 @@ describe('features/auth/application use cases', () => {
 
     await expect(useCase.execute()).rejects.toThrow('session failed')
     expect(clientAuth.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('ExitDemoSessionUseCase purges demo data, deletes anonymous auth user, and completes logout in order', async () => {
+    const order: string[] = []
+    const useCase = new ExitDemoSessionUseCase({
+      purgeDemoData: vi.fn().mockImplementation(async () => {
+        order.push('purge')
+      }),
+      clientAuth: {
+        deleteCurrentAnonymousUser: vi.fn().mockImplementation(async () => {
+          order.push('deleteUser')
+          return { deleted: true }
+        }),
+      },
+      completeDemoLogout: vi.fn().mockImplementation(async () => {
+        order.push('completeLogout')
+      }),
+    })
+
+    await useCase.execute()
+
+    expect(order).toEqual(['purge', 'deleteUser', 'completeLogout'])
+  })
+
+  it('ExitDemoSessionUseCase still completes logout if purge or client delete fails', async () => {
+    const completeDemoLogout = vi.fn().mockResolvedValue(undefined)
+    const useCase = new ExitDemoSessionUseCase({
+      purgeDemoData: vi.fn().mockRejectedValue(new Error('purge failed')),
+      clientAuth: {
+        deleteCurrentAnonymousUser: vi
+          .fn()
+          .mockRejectedValue(new Error('delete failed')),
+      },
+      completeDemoLogout,
+    })
+
+    await useCase.execute()
+
+    expect(completeDemoLogout).toHaveBeenCalledTimes(1)
   })
 })

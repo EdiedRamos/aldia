@@ -4,14 +4,24 @@ import { useTransition } from 'react'
 import { FlaskConicalIcon, Loader2Icon, LogOutIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { logoutAction } from '@/features/auth/presentation/actions/auth.actions'
+import { ExitDemoSessionUseCase } from '@/features/auth/application/exit-demo-session.use-case'
+import { firebaseClientAuthAdapter } from '@/features/auth/infrastructure/firebase-client-auth.adapter'
+import {
+  completeDemoLogoutAction,
+  purgeCurrentDemoDataAction,
+} from '@/features/demo/presentation/actions/demo.actions'
 
 export function DemoBanner() {
   const [isPending, startTransition] = useTransition()
 
   function handleExitDemo() {
     startTransition(async () => {
-      await logoutAction()
+      const exitDemo = new ExitDemoSessionUseCase({
+        purgeDemoData: purgeCurrentDemoDataAction,
+        clientAuth: firebaseClientAuthAdapter,
+        completeDemoLogout: completeDemoLogoutAction,
+      })
+      await exitDemo.execute()
     })
   }
 

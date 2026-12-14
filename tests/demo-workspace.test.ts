@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { buildUpcomingEventsRadar } from '@/features/dashboard/domain/calendar-aggregator'
 import { CleanupExpiredDemoUseCase } from '@/features/demo/application/cleanup-expired-demo.use-case'
+import { PurgeDemoUserWorkspaceUseCase } from '@/features/demo/application/purge-demo-user-workspace.use-case'
 import { SeedDemoWorkspaceUseCase } from '@/features/demo/application/SeedDemoWorkspaceUseCase'
+import { isExpiredAnonymousAuthUser } from '@/features/demo/domain/demo-cleanup.policy'
 import { buildDemoWorkspaceSeedBundle } from '@/features/demo/domain/demo-seed.builder'
 import {
   DEMO_CLEANUP_BATCH_LIMIT,
+  DEMO_CLEANUP_MAX_USERS,
   DEMO_TTL_MS,
   type IDemoCleanupRepository,
   type IDemoWorkspaceRepository,
@@ -212,11 +215,14 @@ describe('features/demo seed builder and use cases', () => {
     expect(repo.seedWorkspaceBatch).toHaveBeenCalledTimes(1)
   })
 
-  it('CleanupExpiredDemoUseCase clamps batch limit to 200 and delegates cleanup', async () => {
+  it('CleanupExpiredDemoUseCase clamps batch limit and maxUsers and delegates cleanup', async () => {
     const cleanupRepo: IDemoCleanupRepository = {
+      purgeDemoUserWorkspace: vi.fn(),
+      deleteAnonymousAuthUser: vi.fn(),
       cleanupExpiredDemoData: vi.fn().mockResolvedValue({
+        demoUsersCleaned: 2,
         deletedDocuments: 18,
-        deletedUsers: 1,
+        deletedUsers: 2,
         errors: 0,
       }),
     }
@@ -231,11 +237,84 @@ describe('features/demo seed builder and use cases', () => {
     expect(cleanupRepo.cleanupExpiredDemoData).toHaveBeenCalledWith({
       now,
       limit: DEMO_CLEANUP_BATCH_LIMIT,
+      maxUsers: DEMO_CLEANUP_MAX_USERS,
     })
     expect(summary).toEqual({
+      demoUsersCleaned: 2,
       deletedDocuments: 18,
-      deletedUsers: 1,
+      deletedUsers: 2,
       errors: 0,
+    })
+  })
+
+  it('isExpiredAnonymousAuthUser matches only anonymous accounts older than 24h and never real accounts', () => {
+    const now = new Date('2026-06-16T15:00:00.000Z')
+
+    // Expired anonymous user (25h ago) -> true
+    expect(
+      isExpiredAnonymousAuthUser(
+        {
+          uid: 'anon-expired',
+          providerData: [],
+          metadata: { creationTime: 'Mon, 15 Jun 2026 14:00:00 GMT' },
+        },
+        now
+      )
+    ).toBe(true)
+
+    // Fresh anonymous user (10h ago) -> false
+    expect(
+      isExpiredAnonymousAuthUser(
+        {
+          uid: 'anon-fresh',
+          providerData: [],
+          metadata: { creationTime: 'Tue, 16 Jun 2026 05:00:00 GMT' },
+        },
+        now
+      )
+    ).toBe(false)
+
+    // Real Google user (> 24h ago) -> false
+    expect(
+      isExpiredAnonymousAuthUser(
+        {
+          uid: 'google-user',
+          email: 'owner@example.com',
+          providerData: [{ providerId: 'google.com' }],
+          metadata: { creationTime: 'Sun, 14 Jun 2026 10:00:00 GMT' },
+        },
+        now
+      )
+    ).toBe(false)
+  })
+
+  it('PurgeDemoUserWorkspaceUseCase deletes all user docs and optionally deletes anonymous auth user', async () => {
+    const cleanupRepo: IDemoCleanupRepository = {
+      purgeDemoUserWorkspace: vi
+        .fn()
+        .mockResolvedValue({ deletedDocuments: 19 }),
+      deleteAnonymousAuthUser: vi.fn().mockResolvedValue({ deleted: true }),
+      cleanupExpiredDemoData: vi.fn(),
+    }
+
+    const useCase = new PurgeDemoUserWorkspaceUseCase({
+      demoCleanupRepository: cleanupRepo,
+    })
+
+    const result = await useCase.execute({
+      userId: 'anon-exit-1',
+      deleteAuthAccount: true,
+    })
+
+    expect(cleanupRepo.purgeDemoUserWorkspace).toHaveBeenCalledWith(
+      'anon-exit-1'
+    )
+    expect(cleanupRepo.deleteAnonymousAuthUser).toHaveBeenCalledWith(
+      'anon-exit-1'
+    )
+    expect(result).toEqual({
+      deletedDocuments: 19,
+      authUserDeleted: true,
     })
   })
 })

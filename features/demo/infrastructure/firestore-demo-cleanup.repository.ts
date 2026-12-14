@@ -1,114 +1,202 @@
 import 'server-only'
 import { Timestamp, type DocumentReference } from 'firebase-admin/firestore'
 
-import type {
-  DemoCleanupSummary,
-  IDemoCleanupRepository,
+import { isExpiredAnonymousAuthUser } from '@/features/demo/domain/demo-cleanup.policy'
+import {
+  DEMO_USER_OWNED_COLLECTIONS,
+  type DemoCleanupSummary,
+  type IDemoCleanupRepository,
+  type PurgeDemoUserResult,
 } from '@/features/demo/domain/demo-seed.types'
 import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin'
 
 const USERS_COLLECTION = 'users'
-const USER_OWNED_COLLECTIONS = [
+const SETTINGS_SUBCOLLECTION = 'settings'
+const FIRESTORE_BATCH_CHUNK_SIZE = 400
+const AUTH_LIST_USERS_PAGE_SIZE = 1000
+const ORPHAN_COLLECTIONS = [
   'servicePayments',
   'services',
   'loans',
   'contacts',
 ] as const
 
+async function commitDeletesInChunks(
+  refs: DocumentReference[]
+): Promise<number> {
+  if (refs.length === 0) {
+    return 0
+  }
+
+  const db = getAdminDb()
+  let deleted = 0
+
+  for (let i = 0; i < refs.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+    const chunk = refs.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE)
+    const batch = db.batch()
+    for (const ref of chunk) {
+      batch.delete(ref)
+    }
+    await batch.commit()
+    deleted += chunk.length
+  }
+
+  return deleted
+}
+
 export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
+  /**
+   * Queries and deletes ALL Firestore documents belonging to `userId` across
+   * every business collection (`loans`, `contacts`, `services`, `servicePayments`,
+   * `push_subscriptions`, `notification_logs`), plus `users/{userId}/settings/*`
+   * and `users/{userId}`, regardless of whether individual documents carry `expiresAt`.
+   */
+  async purgeDemoUserWorkspace(userId: string): Promise<PurgeDemoUserResult> {
+    const db = getAdminDb()
+    const refsToDelete = new Map<string, DocumentReference>()
+
+    const collectionSnaps = await Promise.all(
+      DEMO_USER_OWNED_COLLECTIONS.map((collectionName) =>
+        db.collection(collectionName).where('userId', '==', userId).get()
+      )
+    )
+
+    for (const snap of collectionSnaps) {
+      for (const doc of snap.docs) {
+        refsToDelete.set(doc.ref.path, doc.ref)
+      }
+    }
+
+    const userRef = db.collection(USERS_COLLECTION).doc(userId)
+    const [userSnap, settingsSnap] = await Promise.all([
+      userRef.get(),
+      userRef.collection(SETTINGS_SUBCOLLECTION).get(),
+    ])
+
+    for (const settingDoc of settingsSnap.docs) {
+      refsToDelete.set(settingDoc.ref.path, settingDoc.ref)
+    }
+
+    if (userSnap.exists) {
+      refsToDelete.set(userRef.path, userRef)
+    }
+
+    const deletedDocuments = await commitDeletesInChunks(
+      Array.from(refsToDelete.values())
+    )
+
+    return { deletedDocuments }
+  }
+
+  /**
+   * Deletes an anonymous Firebase Auth user safely (verifying `providerData.length === 0`
+   * so real accounts can never be deleted by demo cleanup).
+   */
+  async deleteAnonymousAuthUser(userId: string): Promise<{ deleted: boolean }> {
+    const adminAuth = getAdminAuth()
+
+    try {
+      const record = await adminAuth.getUser(userId)
+      if (record.providerData.length > 0) {
+        return { deleted: false }
+      }
+
+      await adminAuth.deleteUser(userId)
+      return { deleted: true }
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code ?? '')
+          : ''
+
+      if (code === 'auth/user-not-found') {
+        return { deleted: false }
+      }
+
+      throw error
+    }
+  }
+
   async cleanupExpiredDemoData({
     now,
     limit,
+    maxUsers,
   }: {
     now: Date
     limit: number
+    maxUsers: number
   }): Promise<DemoCleanupSummary> {
+    const adminAuth = getAdminAuth()
     const db = getAdminDb()
     const cutoff = Timestamp.fromDate(now)
-    const refsToDelete = new Map<string, DocumentReference>()
-    const usersToDelete = new Set<string>()
-    let remainingBudget = Math.max(1, limit)
+
+    let deletedDocuments = 0
+    let demoUsersCleaned = 0
     let errors = 0
 
-    const queueRef = (ref: DocumentReference): boolean => {
-      if (refsToDelete.has(ref.path)) {
-        return true
-      }
-      if (remainingBudget <= 0) {
-        return false
-      }
-      refsToDelete.set(ref.path, ref)
-      remainingBudget -= 1
-      return true
-    }
+    // 1. Identify expired anonymous accounts directly from Firebase Admin Auth
+    //    (providerData.length === 0 && creationTime > 24h), capped to `maxUsers`.
+    const expiredAnonymousUids: string[] = []
+    let nextPageToken: string | undefined
 
-    // 1. Find expired demo users and collect all of their owned documents (including
-    //    any extra records created interactively during their demo session).
-    const expiredUsersSnap = await db
-      .collection(USERS_COLLECTION)
-      .where('isDemo', '==', true)
-      .where('expiresAt', '<=', cutoff)
-      .limit(remainingBudget)
-      .get()
+    do {
+      const page = await adminAuth.listUsers(
+        AUTH_LIST_USERS_PAGE_SIZE,
+        nextPageToken
+      )
 
-    for (const userDoc of expiredUsersSnap.docs) {
-      if (remainingBudget <= 0) {
-        break
-      }
-
-      const uid = userDoc.id
-      let fullyCollectedUserDocs = true
-
-      for (const collectionName of USER_OWNED_COLLECTIONS) {
-        if (remainingBudget <= 0) {
-          fullyCollectedUserDocs = false
-          break
-        }
-
-        const ownedSnap = await db
-          .collection(collectionName)
-          .where('userId', '==', uid)
-          .limit(remainingBudget + 1)
-          .get()
-
-        if (ownedSnap.docs.length > remainingBudget) {
-          fullyCollectedUserDocs = false
-        }
-
-        for (const doc of ownedSnap.docs) {
-          if (!queueRef(doc.ref)) {
-            fullyCollectedUserDocs = false
+      for (const userRecord of page.users) {
+        if (isExpiredAnonymousAuthUser(userRecord, now)) {
+          expiredAnonymousUids.push(userRecord.uid)
+          if (expiredAnonymousUids.length >= maxUsers) {
             break
           }
         }
       }
 
-      if (fullyCollectedUserDocs && remainingBudget > 0) {
-        const settingsSnap = await userDoc.ref
-          .collection('settings')
-          .limit(remainingBudget + 1)
-          .get()
+      nextPageToken =
+        expiredAnonymousUids.length >= maxUsers ? undefined : page.pageToken
+    } while (nextPageToken)
 
-        if (settingsSnap.docs.length > remainingBudget) {
-          fullyCollectedUserDocs = false
-        }
+    // 2. For each expired anonymous user: batch-delete ALL owned Firestore docs
+    //    (including visitor-created records) and delete the Firebase Auth account.
+    for (const uid of expiredAnonymousUids) {
+      try {
+        const { deletedDocuments: userDocsDeleted } =
+          await this.purgeDemoUserWorkspace(uid)
+        deletedDocuments += userDocsDeleted
 
-        for (const settingDoc of settingsSnap.docs) {
-          if (!queueRef(settingDoc.ref)) {
-            fullyCollectedUserDocs = false
-            break
+        try {
+          await adminAuth.deleteUser(uid)
+          demoUsersCleaned += 1
+        } catch (authError) {
+          const code =
+            typeof authError === 'object' &&
+            authError !== null &&
+            'code' in authError
+              ? String((authError as { code?: unknown }).code ?? '')
+              : ''
+
+          if (code !== 'auth/user-not-found') {
+            throw authError
           }
         }
-      }
-
-      if (fullyCollectedUserDocs && queueRef(userDoc.ref)) {
-        usersToDelete.add(uid)
+      } catch (error) {
+        errors += 1
+        console.error(
+          `[FirestoreDemoCleanupRepository] Failed to clean expired demo user ${uid}:`,
+          error
+        )
       }
     }
 
-    // 2. Sweep any orphaned expired demo documents directly by `isDemo` + `expiresAt`.
-    for (const collectionName of USER_OWNED_COLLECTIONS) {
-      if (remainingBudget <= 0) {
+    // 3. Safety sweep for any orphaned expired demo documents left in Firestore
+    //    (e.g. if an anonymous Auth user was deleted manually), bounded by `limit`.
+    let remainingOrphanBudget = Math.max(1, limit)
+    const orphanRefs = new Map<string, DocumentReference>()
+
+    for (const collectionName of ORPHAN_COLLECTIONS) {
+      if (remainingOrphanBudget <= 0) {
         break
       }
 
@@ -116,57 +204,49 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
         .collection(collectionName)
         .where('isDemo', '==', true)
         .where('expiresAt', '<=', cutoff)
-        .limit(remainingBudget)
+        .limit(remainingOrphanBudget)
         .get()
 
       for (const doc of expiredSnap.docs) {
-        if (!queueRef(doc.ref)) {
-          break
-        }
-      }
-    }
-
-    // 3. Commit queued Firestore deletions in a single writeBatch (<= limit).
-    let deletedDocuments = 0
-    if (refsToDelete.size > 0) {
-      const batch = db.batch()
-      for (const ref of refsToDelete.values()) {
-        batch.delete(ref)
-      }
-      await batch.commit()
-      deletedDocuments = refsToDelete.size
-    }
-
-    // 4. Delete fully-cleaned expired anonymous users from Firebase Auth.
-    let deletedUsers = 0
-    if (usersToDelete.size > 0) {
-      const adminAuth = getAdminAuth()
-      for (const uid of usersToDelete) {
-        try {
-          await adminAuth.deleteUser(uid)
-          deletedUsers += 1
-        } catch (error) {
-          const code =
-            typeof error === 'object' && error !== null && 'code' in error
-              ? String((error as { code?: unknown }).code ?? '')
-              : ''
-
-          if (code === 'auth/user-not-found') {
-            continue
+        if (!orphanRefs.has(doc.ref.path)) {
+          orphanRefs.set(doc.ref.path, doc.ref)
+          remainingOrphanBudget -= 1
+          if (remainingOrphanBudget <= 0) {
+            break
           }
-
-          errors += 1
-          console.error(
-            `[FirestoreDemoCleanupRepository] Failed to delete demo auth user ${uid}:`,
-            error
-          )
         }
       }
+    }
+
+    if (remainingOrphanBudget > 0) {
+      const expiredUserDocsSnap = await db
+        .collection(USERS_COLLECTION)
+        .where('isDemo', '==', true)
+        .where('expiresAt', '<=', cutoff)
+        .limit(remainingOrphanBudget)
+        .get()
+
+      for (const userDoc of expiredUserDocsSnap.docs) {
+        if (!orphanRefs.has(userDoc.ref.path)) {
+          orphanRefs.set(userDoc.ref.path, userDoc.ref)
+          remainingOrphanBudget -= 1
+          if (remainingOrphanBudget <= 0) {
+            break
+          }
+        }
+      }
+    }
+
+    if (orphanRefs.size > 0) {
+      deletedDocuments += await commitDeletesInChunks(
+        Array.from(orphanRefs.values())
+      )
     }
 
     return {
+      demoUsersCleaned,
+      deletedUsers: demoUsersCleaned,
       deletedDocuments,
-      deletedUsers,
       errors,
     }
   }

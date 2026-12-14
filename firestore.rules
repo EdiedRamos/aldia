@@ -34,7 +34,7 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         && request.resource.data.get('isDemo', false) == resource.data.get('isDemo', false)
         && request.resource.data.get('expiresAt', null) == resource.data.get('expiresAt', null);
-      allow delete: if false;
+      allow delete: if isAnonymous() && isOwner(userId);
 
       match /settings/{settingId} {
         allow read, write: if isOwner(userId);
@@ -67,7 +67,7 @@ service cloud.firestore {
       allow update: if isAuthenticated()
         && resource.data.userId == request.auth.uid
         && request.resource.data.userId == request.auth.uid;
-      allow delete: if false;
+      allow delete: if isAnonymous() && resource.data.userId == request.auth.uid;
     }
 
     match /contacts/{contactId} {
@@ -84,7 +84,7 @@ service cloud.firestore {
       allow update: if isAuthenticated()
         && resource.data.userId == request.auth.uid
         && request.resource.data.userId == request.auth.uid;
-      allow delete: if false;
+      allow delete: if isAnonymous() && resource.data.userId == request.auth.uid;
     }
 
     match /{document=**} {

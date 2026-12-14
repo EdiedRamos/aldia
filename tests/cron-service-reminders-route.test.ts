@@ -30,6 +30,7 @@ describe('GET /api/cron/service-reminders', () => {
     vi.resetAllMocks()
     process.env.CRON_SECRET = 'super-secret-cron-token'
     mocks.cleanupExpiredDemoData.mockResolvedValue({
+      demoUsersCleaned: 0,
       deletedDocuments: 0,
       deletedUsers: 0,
       errors: 0,
@@ -91,8 +92,9 @@ describe('GET /api/cron/service-reminders', () => {
       errors: 0,
     })
     mocks.cleanupExpiredDemoData.mockResolvedValue({
+      demoUsersCleaned: 2,
       deletedDocuments: 17,
-      deletedUsers: 1,
+      deletedUsers: 2,
       errors: 0,
     })
 
@@ -111,9 +113,11 @@ describe('GET /api/cron/service-reminders', () => {
       alertsSent: 4,
       expiredCleaned: 1,
       errors: 0,
+      demoUsersCleaned: 2,
       demoCleanup: {
+        demoUsersCleaned: 2,
         deletedDocuments: 17,
-        deletedUsers: 1,
+        deletedUsers: 2,
         errors: 0,
       },
     })
@@ -141,7 +145,9 @@ describe('GET /api/cron/service-reminders', () => {
     const body = await response.json()
 
     expect(response.status).toBe(200)
+    expect(body.demoUsersCleaned).toBe(0)
     expect(body.demoCleanup).toEqual({
+      demoUsersCleaned: 0,
       deletedDocuments: 0,
       deletedUsers: 0,
       errors: 1,

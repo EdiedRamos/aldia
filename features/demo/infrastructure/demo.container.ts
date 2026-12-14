@@ -4,6 +4,10 @@ import {
   cleanupExpiredDemoUseCase,
   type CleanupExpiredDemoInput,
 } from '@/features/demo/application/cleanup-expired-demo.use-case'
+import {
+  purgeDemoUserWorkspaceUseCase,
+  type PurgeDemoUserWorkspaceOutput,
+} from '@/features/demo/application/purge-demo-user-workspace.use-case'
 import { seedDemoWorkspaceUseCase } from '@/features/demo/application/SeedDemoWorkspaceUseCase'
 import type {
   DemoCleanupSummary,
@@ -21,6 +25,20 @@ export const demoContainer = {
       { userId },
       { demoWorkspaceRepository: firestoreDemoWorkspaceRepository }
     )
+  },
+
+  purgeDemoUserWorkspace(
+    userId: string,
+    options?: { deleteAuthAccount?: boolean }
+  ): Promise<PurgeDemoUserWorkspaceOutput> {
+    return purgeDemoUserWorkspaceUseCase(
+      { userId, deleteAuthAccount: options?.deleteAuthAccount },
+      { demoCleanupRepository: firestoreDemoCleanupRepository }
+    )
+  },
+
+  deleteAnonymousDemoAuthUser(userId: string): Promise<{ deleted: boolean }> {
+    return firestoreDemoCleanupRepository.deleteAnonymousAuthUser(userId)
   },
 
   cleanupExpiredDemoData(
