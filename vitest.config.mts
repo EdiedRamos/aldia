@@ -13,7 +13,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.{ts,tsx}'],
+    include: ['tests/**/*.test.{ts,tsx}', 'features/**/*.test.{ts,tsx}'],
     setupFiles: ['./tests/setup.ts'],
     env: {
       SESSION_SECRET: 'test-session-secret',

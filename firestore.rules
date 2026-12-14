@@ -36,6 +36,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /notification_logs/{logId} {
+      allow read, write: if false;
+    }
+
     match /services/{serviceId} {
       allow read, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
