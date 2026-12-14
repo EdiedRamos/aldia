@@ -7,12 +7,10 @@ import { notificationsContainer } from '@/features/notifications/infrastructure/
 
 const BEARER_PREFIX = 'Bearer '
 
-function isAuthorizedCronRequest(request: Request): boolean {
-  const expectedSecret = process.env.CRON_SECRET?.trim()
-  if (!expectedSecret) {
-    return false
-  }
-
+function isAuthorizedCronRequest(
+  request: Request,
+  expectedSecret: string
+): boolean {
   const authHeader = request.headers.get('authorization')
   if (!authHeader || !authHeader.startsWith(BEARER_PREFIX)) {
     return false
@@ -30,7 +28,18 @@ function isAuthorizedCronRequest(request: Request): boolean {
 }
 
 export async function GET(request: Request) {
-  if (!isAuthorizedCronRequest(request)) {
+  const expectedSecret = process.env.CRON_SECRET?.trim()
+  if (!expectedSecret) {
+    console.error(
+      '[GET /api/cron/service-reminders] Missing CRON_SECRET in environment'
+    )
+    return NextResponse.json(
+      { error: 'Configuración del servidor incompleta.' },
+      { status: 500 }
+    )
+  }
+
+  if (!isAuthorizedCronRequest(request, expectedSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

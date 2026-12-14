@@ -79,7 +79,7 @@ describe('features/notifications/application', () => {
       { pushSubscriptionRepository: repo, now: () => t1 }
     )
 
-    expect(first.id).toBe(hashPushEndpoint(SAMPLE_ENDPOINT))
+    expect(first.id).toBe(hashPushEndpoint(SAMPLE_ENDPOINT, 'user-1'))
     expect(first.createdAt).toBe(t1.toISOString())
     expect(first.updatedAt).toBe(t1.toISOString())
     expect(first.userAgent).toBe('Safari/17')
@@ -123,6 +123,52 @@ describe('features/notifications/application', () => {
         { pushSubscriptionRepository: repo }
       )
     ).rejects.toBeInstanceOf(ZodError)
+
+    for (const ssrfEndpoint of [
+      'https://localhost/push',
+      'https://127.0.0.1/push',
+      'https://169.254.169.254/latest/meta-data',
+      'https://[::1]/push',
+      'https://internal.local/push',
+      'https://user:pass@fcm.googleapis.com/fcm/send/abc',
+    ]) {
+      await expect(
+        subscribePushUseCase(
+          {
+            userId: 'user-1',
+            endpoint: ssrfEndpoint,
+            keys: SAMPLE_KEYS,
+          },
+          { pushSubscriptionRepository: repo }
+        )
+      ).rejects.toBeInstanceOf(ZodError)
+    }
+  })
+
+  it('prevents IDOR cross-user subscription overwrite when two users register the same endpoint', async () => {
+    const repo = createInMemoryRepo()
+
+    const user1Sub = await subscribePushUseCase(
+      {
+        userId: 'user-1',
+        endpoint: SAMPLE_ENDPOINT,
+        keys: SAMPLE_KEYS,
+      },
+      { pushSubscriptionRepository: repo }
+    )
+
+    const user2Sub = await subscribePushUseCase(
+      {
+        userId: 'user-2',
+        endpoint: SAMPLE_ENDPOINT,
+        keys: { ...SAMPLE_KEYS, auth: 'user2-auth' },
+      },
+      { pushSubscriptionRepository: repo }
+    )
+
+    expect(user1Sub.id).not.toBe(user2Sub.id)
+    expect(repo.records.get(user1Sub.id)?.userId).toBe('user-1')
+    expect(repo.records.get(user2Sub.id)?.userId).toBe('user-2')
   })
 
   it('deletes only subscriptions owned by the requesting user', async () => {

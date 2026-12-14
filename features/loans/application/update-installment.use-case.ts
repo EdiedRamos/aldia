@@ -35,7 +35,12 @@ export async function updateInstallmentUseCase(
     }
   )
 
+  const allPaid =
+    updatedInstallments.length > 0 &&
+    updatedInstallments.every((inst) => inst.status === 'PAID')
+
   return loanRepository.update(existingLoan.id, userId, {
     installments: updatedInstallments,
+    ...(allPaid ? { status: 'PAID' as const } : {}),
   })
 }

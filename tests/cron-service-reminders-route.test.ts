@@ -41,7 +41,8 @@ describe('GET /api/cron/service-reminders', () => {
     expect(mocks.sendDueServicePushReminders).not.toHaveBeenCalled()
   })
 
-  it('returns 401 when CRON_SECRET is not configured', async () => {
+  it('returns 500 when CRON_SECRET is not configured', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     delete process.env.CRON_SECRET
 
     const response = await GET(
@@ -52,8 +53,9 @@ describe('GET /api/cron/service-reminders', () => {
       })
     )
 
-    expect(response.status).toBe(401)
+    expect(response.status).toBe(500)
     expect(mocks.sendDueServicePushReminders).not.toHaveBeenCalled()
+    consoleSpy.mockRestore()
   })
 
   it('returns 401 when bearer token does not match CRON_SECRET', async () => {

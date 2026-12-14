@@ -25,16 +25,24 @@ export async function unsubscribePushUseCase(
     endpoint: rawInput.endpoint,
   })
 
-  const id = hashPushEndpoint(parsed.endpoint)
+  const scopedId = hashPushEndpoint(parsed.endpoint, rawInput.userId)
+  const legacyId = hashPushEndpoint(parsed.endpoint)
   const existingForUser = await deps.pushSubscriptionRepository.listByUserId(
     rawInput.userId
   )
-  const owned = existingForUser.some((record) => record.id === id)
+  const ownedMatches = existingForUser.filter(
+    (record) =>
+      record.id === scopedId ||
+      record.id === legacyId ||
+      record.endpoint.trim() === parsed.endpoint
+  )
 
-  if (!owned) {
+  if (ownedMatches.length === 0) {
     return { deleted: false }
   }
 
-  await deps.pushSubscriptionRepository.deleteById(id)
+  for (const match of ownedMatches) {
+    await deps.pushSubscriptionRepository.deleteById(match.id)
+  }
   return { deleted: true }
 }
