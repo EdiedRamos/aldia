@@ -32,7 +32,7 @@ export function DemoBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 bg-amber-500/10 px-4 py-2 text-xs text-amber-950 md:rounded-t-xl lg:px-6 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200"
+      className="flex flex-wrap items-center justify-between gap-2.5 border-b border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-950 md:gap-2 md:rounded-t-xl md:py-2 md:text-xs lg:px-6 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200"
     >
       <div className="flex items-center gap-2">
         <FlaskConicalIcon
@@ -51,7 +51,7 @@ export function DemoBanner() {
         size="sm"
         onClick={handleExitDemo}
         disabled={isPending}
-        className="h-7 border-amber-500/35 bg-background/80 px-2.5 text-xs text-amber-950 hover:bg-background dark:border-amber-400/30 dark:bg-background/40 dark:text-amber-100 dark:hover:bg-background/60"
+        className="min-h-11 border-amber-500/35 bg-background/80 px-3 text-sm text-amber-950 hover:bg-background md:h-7 md:min-h-0 md:px-2.5 md:text-xs dark:border-amber-400/30 dark:bg-background/40 dark:text-amber-100 dark:hover:bg-background/60"
       >
         {isPending ? (
           <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />

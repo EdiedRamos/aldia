@@ -248,10 +248,10 @@ export function LoansBoardView({
               <WalletIcon className="size-3.5" />
               <span>Capital por cobrar</span>
             </CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
+            <CardTitle className="text-3xl font-semibold tabular-nums md:text-2xl">
               {formatCurrency(summary.activePrincipalToCollect)}
             </CardTitle>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground md:text-xs">
               {summary.activeLoansCount}{' '}
               {summary.activeLoansCount === 1
                 ? 'préstamo activo'
@@ -266,10 +266,10 @@ export function LoansBoardView({
               <TrendingUpIcon className="size-3.5" />
               <span>Intereses proyectados</span>
             </CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
+            <CardTitle className="text-3xl font-semibold tabular-nums md:text-2xl">
               {formatCurrency(summary.activeInterestToCollect)}
             </CardTitle>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground md:text-xs">
               Intereses y moras pendientes por cobrar
             </p>
           </CardHeader>
@@ -281,10 +281,10 @@ export function LoansBoardView({
               <BanknoteIcon className="size-3.5" />
               <span>Total recuperado</span>
             </CardDescription>
-            <CardTitle className="text-2xl font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+            <CardTitle className="text-3xl font-semibold text-emerald-600 tabular-nums md:text-2xl dark:text-emerald-400">
               {formatCurrency(summary.totalRecovered)}
             </CardTitle>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground md:text-xs">
               {summary.paidLoansCount}{' '}
               {summary.paidLoansCount === 1
                 ? 'préstamo saldado'
@@ -309,7 +309,7 @@ export function LoansBoardView({
             </CardDescription>
             <div className="flex items-center gap-2">
               <CardTitle
-                className={`text-2xl font-semibold tabular-nums ${
+                className={`text-3xl font-semibold tabular-nums md:text-2xl ${
                   summary.overdueLoansCount > 0 ? 'text-destructive' : ''
                 }`}
               >
@@ -321,7 +321,7 @@ export function LoansBoardView({
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground md:text-xs">
               {summary.overdueLoansCount === 0
                 ? 'Sin cuotas vencidas al día de hoy'
                 : 'Préstamos con cuotas vencidas'}
@@ -331,31 +331,49 @@ export function LoansBoardView({
       </div>
 
       {/* Filters & Search bar */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3.5 md:gap-3">
+        <div className="flex flex-col gap-3.5 md:gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Tabs
             value={activeTab}
             onValueChange={(value) => setActiveTab(value as LoanFilterTab)}
             className="w-full lg:w-auto"
           >
-            <TabsList className="flex w-full flex-wrap justify-start gap-1.5 p-1 group-data-horizontal/tabs:h-auto sm:w-fit">
-              <TabsTrigger value="ACTIVE" className="h-7 flex-none px-2.5">
+            <TabsList className="flex w-full flex-nowrap justify-start gap-1.5 overflow-x-auto p-1 [-ms-overflow-style:none] [scrollbar-width:none] group-data-horizontal/tabs:h-auto sm:w-fit md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden">
+              <TabsTrigger
+                value="ACTIVE"
+                className="min-h-11 flex-none px-3.5 md:h-7 md:min-h-0 md:px-2.5"
+              >
                 Activos ({summary.activeLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="OVERDUE" className="h-7 flex-none px-2.5">
+              <TabsTrigger
+                value="OVERDUE"
+                className="min-h-11 flex-none px-3.5 md:h-7 md:min-h-0 md:px-2.5"
+              >
                 Vencidos ({summary.overdueLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="OPEN_ENDED" className="h-7 flex-none px-2.5">
+              <TabsTrigger
+                value="OPEN_ENDED"
+                className="min-h-11 flex-none px-3.5 md:h-7 md:min-h-0 md:px-2.5"
+              >
                 Sin plazo fijo ({summary.openEndedLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="PAID" className="h-7 flex-none px-2.5">
+              <TabsTrigger
+                value="PAID"
+                className="min-h-11 flex-none px-3.5 md:h-7 md:min-h-0 md:px-2.5"
+              >
                 Pagados ({summary.paidLoansCount})
               </TabsTrigger>
-              <TabsTrigger value="REFINANCED" className="h-7 flex-none px-2.5">
+              <TabsTrigger
+                value="REFINANCED"
+                className="min-h-11 flex-none px-3.5 md:h-7 md:min-h-0 md:px-2.5"
+              >
                 Refinanciados ({summary.refinancedLoansCount})
               </TabsTrigger>
               {summary.archivedLoansCount > 0 && (
-                <TabsTrigger value="ARCHIVED" className="h-7 flex-none px-2.5">
+                <TabsTrigger
+                  value="ARCHIVED"
+                  className="min-h-11 flex-none px-3.5 md:h-7 md:min-h-0 md:px-2.5"
+                >
                   Archivados ({summary.archivedLoansCount})
                 </TabsTrigger>
               )}
@@ -385,23 +403,23 @@ export function LoansBoardView({
         </div>
 
         <div className="relative w-full max-w-md">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5" />
           <Input
             type="search"
             placeholder="Buscar contacto, teléfono o intermediario..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="truncate pr-8 pl-8"
+            className="truncate pr-11 pl-9 md:pr-8 md:pl-8"
             aria-label="Buscar préstamos"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+              className="absolute top-1/2 right-0.5 flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground md:right-1.5 md:size-6"
               aria-label="Limpiar búsqueda"
             >
-              <XIcon className="size-3.5" />
+              <XIcon className="size-4 md:size-3.5" />
             </button>
           )}
         </div>
@@ -507,7 +525,7 @@ export function LoansBoardView({
           }
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="md:max-w-md">
           {recentPaymentSummary && recentPaymentLoan && (
             <>
               <DialogHeader>

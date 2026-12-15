@@ -24,13 +24,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalFooter,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import type { EnrichedContact } from '@/features/contacts/application/get-contacts.use-case'
 import {
   formatCurrency,
@@ -340,327 +341,332 @@ export function LoanFormSheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={handleSheetOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto sm:max-w-xl"
-        >
-          <SheetHeader>
-            <SheetTitle>Nuevo préstamo</SheetTitle>
-            <SheetDescription>
+      <ResponsiveModal open={open} onOpenChange={handleSheetOpenChange}>
+        <ResponsiveModalContent className="md:max-w-xl">
+          <ResponsiveModalHeader>
+            <ResponsiveModalTitle>Nuevo préstamo</ResponsiveModalTitle>
+            <ResponsiveModalDescription>
               Registra dinero prestado, elige la modalidad de pago y personaliza
               las fechas de las cuotas si aplica.
-            </SheetDescription>
-          </SheetHeader>
+            </ResponsiveModalDescription>
+          </ResponsiveModalHeader>
 
-          <form onSubmit={handleSubmit} className="flex flex-1 flex-col px-4">
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="loan-contact">Contacto</FieldLabel>
-                {activeContacts.length === 0 ? (
-                  <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                    No tienes contactos activos registrados.{' '}
-                    <Link
-                      href="/contactos"
-                      className="font-medium text-primary underline underline-offset-4"
+          <form
+            onSubmit={handleSubmit}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <ResponsiveModalBody>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="loan-contact">Contacto</FieldLabel>
+                  {activeContacts.length === 0 ? (
+                    <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                      No tienes contactos activos registrados.{' '}
+                      <Link
+                        href="/contactos"
+                        className="font-medium text-primary underline underline-offset-4"
+                      >
+                        Crea un contacto primero
+                      </Link>
+                      .
+                    </div>
+                  ) : (
+                    <Select
+                      value={contactId}
+                      onValueChange={(value) => {
+                        if (value !== null) {
+                          setContactId(value)
+                        }
+                      }}
                     >
-                      Crea un contacto primero
-                    </Link>
-                    .
-                  </div>
-                ) : (
+                      <SelectTrigger id="loan-contact" className="w-full">
+                        <SelectValue placeholder="Selecciona un contacto">
+                          {selectedContact
+                            ? `${selectedContact.name}${!selectedContact.phone && selectedContact.guarantor ? ` (vía ${selectedContact.guarantor.name})` : ''}`
+                            : 'Selecciona un contacto'}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activeContacts.map((contact) => (
+                          <SelectItem key={contact.id} value={contact.id}>
+                            <span>{contact.name}</span>
+                            {!contact.phone && contact.guarantor && (
+                              <span className="text-xs text-muted-foreground">
+                                (vía {contact.guarantor.name})
+                              </span>
+                            )}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="loan-model">
+                    Modalidad del préstamo
+                  </FieldLabel>
                   <Select
-                    value={contactId}
+                    value={interestModel}
                     onValueChange={(value) => {
                       if (value !== null) {
-                        setContactId(value)
+                        handleModelChange(value as LoanInterestModel)
                       }
                     }}
                   >
-                    <SelectTrigger id="loan-contact" className="w-full">
-                      <SelectValue placeholder="Selecciona un contacto">
-                        {selectedContact
-                          ? `${selectedContact.name}${!selectedContact.phone && selectedContact.guarantor ? ` (vía ${selectedContact.guarantor.name})` : ''}`
-                          : 'Selecciona un contacto'}
+                    <SelectTrigger id="loan-model" className="w-full">
+                      <SelectValue>
+                        {INTEREST_MODEL_LABELS[interestModel]}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {activeContacts.map((contact) => (
-                        <SelectItem key={contact.id} value={contact.id}>
-                          <span>{contact.name}</span>
-                          {!contact.phone && contact.guarantor && (
-                            <span className="text-xs text-muted-foreground">
-                              (vía {contact.guarantor.name})
-                            </span>
-                          )}
+                      {INTEREST_MODELS.map((model) => (
+                        <SelectItem key={model} value={model}>
+                          {INTEREST_MODEL_LABELS[model]}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                )}
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="loan-model">
-                  Modalidad del préstamo
-                </FieldLabel>
-                <Select
-                  value={interestModel}
-                  onValueChange={(value) => {
-                    if (value !== null) {
-                      handleModelChange(value as LoanInterestModel)
-                    }
-                  }}
-                >
-                  <SelectTrigger id="loan-model" className="w-full">
-                    <SelectValue>
-                      {INTEREST_MODEL_LABELS[interestModel]}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {INTEREST_MODELS.map((model) => (
-                      <SelectItem key={model} value={model}>
-                        {INTEREST_MODEL_LABELS[model]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldDescription>
-                  {INTEREST_MODEL_DESCRIPTIONS[interestModel]}
-                </FieldDescription>
-              </Field>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="loan-principal">
-                    Monto prestado (COP)
-                  </FieldLabel>
-                  <Input
-                    id="loan-principal"
-                    type="number"
-                    min="1"
-                    step="any"
-                    placeholder="Ej. 500000"
-                    value={principalInput}
-                    onChange={(event) => {
-                      setPrincipalInput(event.target.value)
-                      setCustomInstallments(null)
-                    }}
-                    required
-                  />
+                  <FieldDescription>
+                    {INTEREST_MODEL_DESCRIPTIONS[interestModel]}
+                  </FieldDescription>
                 </Field>
 
-                <Field>
-                  <FieldLabel htmlFor="loan-disbursement-date">
-                    Fecha de desembolso
-                  </FieldLabel>
-                  <Input
-                    id="loan-disbursement-date"
-                    type="date"
-                    value={disbursementDate}
-                    onChange={(event) => {
-                      const nextDate = event.target.value
-                      setDisbursementDate(nextDate)
-                      setCustomInstallments(null)
-                      if (!isBillingDayCustomized && isValidIsoDate(nextDate)) {
-                        setMonthlyBillingDayInput(
-                          String(extractDayFromIsoDate(nextDate))
-                        )
-                      }
-                    }}
-                    required
-                  />
-                </Field>
-              </div>
-
-              {(needsInterestRate || needsInstallmentCount) && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {needsInterestRate && (
-                    <Field>
-                      <FieldLabel htmlFor="loan-interest-rate">
-                        {interestModel === 'SINGLE_PAYMENT'
-                          ? 'Interés total (%)'
-                          : interestModel === 'OPEN_ENDED'
-                            ? '% de interés mensual (opcional)'
-                            : 'Tasa de interés por periodo (%)'}
-                      </FieldLabel>
-                      <Input
-                        id="loan-interest-rate"
-                        type="number"
-                        min="0"
-                        max="1000"
-                        step="0.1"
-                        placeholder={
-                          interestModel === 'OPEN_ENDED'
-                            ? '0 (sin interés)'
-                            : 'Ej. 5'
+                  <Field>
+                    <FieldLabel htmlFor="loan-principal">
+                      Monto prestado (COP)
+                    </FieldLabel>
+                    <Input
+                      id="loan-principal"
+                      type="number"
+                      min="1"
+                      step="any"
+                      placeholder="Ej. 500000"
+                      value={principalInput}
+                      onChange={(event) => {
+                        setPrincipalInput(event.target.value)
+                        setCustomInstallments(null)
+                      }}
+                      required
+                    />
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="loan-disbursement-date">
+                      Fecha de desembolso
+                    </FieldLabel>
+                    <Input
+                      id="loan-disbursement-date"
+                      type="date"
+                      value={disbursementDate}
+                      onChange={(event) => {
+                        const nextDate = event.target.value
+                        setDisbursementDate(nextDate)
+                        setCustomInstallments(null)
+                        if (
+                          !isBillingDayCustomized &&
+                          isValidIsoDate(nextDate)
+                        ) {
+                          setMonthlyBillingDayInput(
+                            String(extractDayFromIsoDate(nextDate))
+                          )
                         }
-                        value={interestRateInput}
-                        onChange={(event) => {
-                          setInterestRateInput(event.target.value)
-                          setCustomInstallments(null)
-                        }}
-                      />
-                    </Field>
-                  )}
-
-                  {isOpenEndedWithInterest && (
-                    <Field>
-                      <FieldLabel htmlFor="loan-monthly-billing-day">
-                        Día de cobro mensual (1–31)
-                      </FieldLabel>
-                      <Input
-                        id="loan-monthly-billing-day"
-                        type="number"
-                        min="1"
-                        max="31"
-                        step="1"
-                        value={monthlyBillingDayInput}
-                        onChange={(event) => {
-                          setMonthlyBillingDayInput(event.target.value)
-                          setIsBillingDayCustomized(true)
-                        }}
-                        required
-                      />
-                    </Field>
-                  )}
-
-                  {needsInstallmentCount && (
-                    <Field>
-                      <FieldLabel htmlFor="loan-installment-count">
-                        Número de cuotas
-                      </FieldLabel>
-                      <Input
-                        id="loan-installment-count"
-                        type="number"
-                        min="1"
-                        max="120"
-                        step="1"
-                        value={installmentCountInput}
-                        onChange={(event) => {
-                          setInstallmentCountInput(event.target.value)
-                          setCustomInstallments(null)
-                        }}
-                      />
-                    </Field>
-                  )}
+                      }}
+                      required
+                    />
+                  </Field>
                 </div>
-              )}
 
-              {interestModel === 'OPEN_ENDED' ? (
-                isOpenEndedWithInterest ? (
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
-                    <BellRingIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <div>
-                      <p className="font-medium">
-                        Interés mensual estimado:{' '}
-                        <span className="font-semibold tabular-nums">
-                          {formatCurrency(estimatedMonthlyInterest)} / mes sobre
-                          capital vigente
-                        </span>
-                      </p>
-                      <p className="mt-0.5 opacity-90">
-                        Este préstamo{' '}
-                        <strong>
-                          sí activará recordatorios mensuales en el Bot de
-                          WhatsApp
-                        </strong>{' '}
-                        (el día {parsedBillingDay} de cada mes, hacia{' '}
-                        {selectedContact &&
-                        !selectedContact.phone &&
-                        selectedContact.guarantor
-                          ? `su intermediario ${selectedContact.guarantor.name}`
-                          : 'el contacto titular'}
-                        ). Los abonos que superen el interés del mes reducen el
-                        capital y recalculan el siguiente cobro automáticamente.
-                      </p>
-                    </div>
+                {(needsInterestRate || needsInstallmentCount) && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {needsInterestRate && (
+                      <Field>
+                        <FieldLabel htmlFor="loan-interest-rate">
+                          {interestModel === 'SINGLE_PAYMENT'
+                            ? 'Interés total (%)'
+                            : interestModel === 'OPEN_ENDED'
+                              ? '% de interés mensual (opcional)'
+                              : 'Tasa de interés por periodo (%)'}
+                        </FieldLabel>
+                        <Input
+                          id="loan-interest-rate"
+                          type="number"
+                          min="0"
+                          max="1000"
+                          step="0.1"
+                          placeholder={
+                            interestModel === 'OPEN_ENDED'
+                              ? '0 (sin interés)'
+                              : 'Ej. 5'
+                          }
+                          value={interestRateInput}
+                          onChange={(event) => {
+                            setInterestRateInput(event.target.value)
+                            setCustomInstallments(null)
+                          }}
+                        />
+                      </Field>
+                    )}
+
+                    {isOpenEndedWithInterest && (
+                      <Field>
+                        <FieldLabel htmlFor="loan-monthly-billing-day">
+                          Día de cobro mensual (1–31)
+                        </FieldLabel>
+                        <Input
+                          id="loan-monthly-billing-day"
+                          type="number"
+                          min="1"
+                          max="31"
+                          step="1"
+                          value={monthlyBillingDayInput}
+                          onChange={(event) => {
+                            setMonthlyBillingDayInput(event.target.value)
+                            setIsBillingDayCustomized(true)
+                          }}
+                          required
+                        />
+                      </Field>
+                    )}
+
+                    {needsInstallmentCount && (
+                      <Field>
+                        <FieldLabel htmlFor="loan-installment-count">
+                          Número de cuotas
+                        </FieldLabel>
+                        <Input
+                          id="loan-installment-count"
+                          type="number"
+                          min="1"
+                          max="120"
+                          step="1"
+                          value={installmentCountInput}
+                          onChange={(event) => {
+                            setInstallmentCountInput(event.target.value)
+                            setCustomInstallments(null)
+                          }}
+                        />
+                      </Field>
+                    )}
                   </div>
+                )}
+
+                {interestModel === 'OPEN_ENDED' ? (
+                  isOpenEndedWithInterest ? (
+                    <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
+                      <BellRingIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <div>
+                        <p className="font-medium">
+                          Interés mensual estimado:{' '}
+                          <span className="font-semibold tabular-nums">
+                            {formatCurrency(estimatedMonthlyInterest)} / mes
+                            sobre capital vigente
+                          </span>
+                        </p>
+                        <p className="mt-0.5 opacity-90">
+                          Este préstamo{' '}
+                          <strong>
+                            sí activará recordatorios mensuales en el Bot de
+                            WhatsApp
+                          </strong>{' '}
+                          (el día {parsedBillingDay} de cada mes, hacia{' '}
+                          {selectedContact &&
+                          !selectedContact.phone &&
+                          selectedContact.guarantor
+                            ? `su intermediario ${selectedContact.guarantor.name}`
+                            : 'el contacto titular'}
+                          ). Los abonos que superen el interés del mes reducen
+                          el capital y recalculan el siguiente cobro
+                          automáticamente.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+                      <InfinityIcon className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                      <div>
+                        <p className="font-medium">
+                          Modo abierto sin interés (&ldquo;Págame cuando
+                          puedas&rdquo;)
+                        </p>
+                        <p className="mt-0.5 opacity-90">
+                          Con 0% de interés no genera cuotas ni recordatorios
+                          automáticos. Cada abono se descuenta directamente del
+                          capital hasta saldar el total.
+                        </p>
+                      </div>
+                    </div>
+                  )
                 ) : (
-                  <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
-                    <InfinityIcon className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
-                    <div>
-                      <p className="font-medium">
-                        Modo abierto sin interés (&ldquo;Págame cuando
-                        puedas&rdquo;)
-                      </p>
-                      <p className="mt-0.5 opacity-90">
-                        Con 0% de interés no genera cuotas ni recordatorios
-                        automáticos. Cada abono se descuenta directamente del
-                        capital hasta saldar el total.
-                      </p>
-                    </div>
-                  </div>
-                )
-              ) : (
-                effectiveInstallments.length > 0 && (
-                  <LoanScheduleEditor
-                    interestModel={interestModel}
-                    installments={effectiveInstallments}
-                    isCustomized={customInstallments !== null}
-                    onChange={(next) => setCustomInstallments(next)}
-                    onReset={() => setCustomInstallments(null)}
+                  effectiveInstallments.length > 0 && (
+                    <LoanScheduleEditor
+                      interestModel={interestModel}
+                      installments={effectiveInstallments}
+                      isCustomized={customInstallments !== null}
+                      onChange={(next) => setCustomInstallments(next)}
+                      onReset={() => setCustomInstallments(null)}
+                      disabled={isPending}
+                    />
+                  )
+                )}
+
+                <Field>
+                  <FieldLabel htmlFor="loan-disbursement-receipt">
+                    Comprobante de desembolso (opcional, imagen o PDF, máx. 5
+                    MB)
+                  </FieldLabel>
+                  <ReceiptFileInput
+                    id="loan-disbursement-receipt"
+                    file={selectedFile}
+                    previewUrl={previewObjectUrl}
+                    isProcessing={isProcessingFile}
                     disabled={isPending}
+                    placeholderTitle="Adjuntar captura de transferencia o soporte"
+                    onFileChange={handleFileChange}
+                    onRemove={handleRemoveFile}
+                    onOpenFullPreview={() => setPreviewModalOpen(true)}
                   />
-                )
-              )}
+                </Field>
 
-              <Field>
-                <FieldLabel htmlFor="loan-disbursement-receipt">
-                  Comprobante de desembolso (opcional, imagen o PDF, máx. 5 MB)
-                </FieldLabel>
-                <ReceiptFileInput
-                  id="loan-disbursement-receipt"
-                  file={selectedFile}
-                  previewUrl={previewObjectUrl}
-                  isProcessing={isProcessingFile}
-                  disabled={isPending}
-                  placeholderTitle="Adjuntar captura de transferencia o soporte"
-                  onFileChange={handleFileChange}
-                  onRemove={handleRemoveFile}
-                  onOpenFullPreview={() => setPreviewModalOpen(true)}
-                />
-              </Field>
+                <Field>
+                  <FieldLabel htmlFor="loan-notes">Notas (opcional)</FieldLabel>
+                  <textarea
+                    id="loan-notes"
+                    rows={2}
+                    maxLength={1000}
+                    placeholder="Ej. Transferencia por Nequi, acuerdo de pago quincenal..."
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+                  />
+                </Field>
 
-              <Field>
-                <FieldLabel htmlFor="loan-notes">Notas (opcional)</FieldLabel>
-                <textarea
-                  id="loan-notes"
-                  rows={2}
-                  maxLength={1000}
-                  placeholder="Ej. Transferencia por Nequi, acuerdo de pago quincenal..."
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
-                />
-              </Field>
+                {errorMessage && <FieldError>{errorMessage}</FieldError>}
+              </FieldGroup>
+            </ResponsiveModalBody>
 
-              {errorMessage && <FieldError>{errorMessage}</FieldError>}
-            </FieldGroup>
-
-            <SheetFooter className="px-0 pt-6">
-              <div className="flex w-full justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleSheetOpenChange(false)}
-                  disabled={isPending}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={
-                    isPending || isProcessingFile || activeContacts.length === 0
-                  }
-                >
-                  {isPending ? 'Guardando...' : 'Crear préstamo'}
-                </Button>
-              </div>
-            </SheetFooter>
+            <ResponsiveModalFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSheetOpenChange(false)}
+                disabled={isPending}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={
+                  isPending || isProcessingFile || activeContacts.length === 0
+                }
+              >
+                {isPending ? 'Guardando...' : 'Crear préstamo'}
+              </Button>
+            </ResponsiveModalFooter>
           </form>
-        </SheetContent>
-      </Sheet>
+        </ResponsiveModalContent>
+      </ResponsiveModal>
 
       <ReceiptPreviewModal
         open={previewModalOpen}

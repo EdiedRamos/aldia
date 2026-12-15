@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 
 import { AppSidebar } from '@/components/app-sidebar'
+import { BottomNav } from '@/components/bottom-nav'
 import { NavUser } from '@/components/nav-user'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { getCurrentUser } from '@/lib/auth'
@@ -34,12 +35,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </Suspense>
         }
       />
-      <SidebarInset className="pb-[env(safe-area-inset-bottom)]">
+      <SidebarInset className="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
         <Suspense fallback={null}>
           <DemoBannerSlot />
         </Suspense>
         {children}
       </SidebarInset>
+      <BottomNav />
     </SidebarProvider>
   )
 }

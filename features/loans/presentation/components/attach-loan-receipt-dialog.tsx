@@ -182,7 +182,7 @@ export function AttachLoanReceiptDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="md:max-w-lg">
           <DialogHeader>
             <DialogTitle>Adjuntar comprobante</DialogTitle>
             <DialogDescription>

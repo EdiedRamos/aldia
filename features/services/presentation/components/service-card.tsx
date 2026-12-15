@@ -113,7 +113,9 @@ export function ServiceCard({
         <div>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <CardTitle className="truncate">{service.name}</CardTitle>
+              <CardTitle className="truncate text-lg font-semibold md:text-base md:font-medium">
+                {service.name}
+              </CardTitle>
               <Badge variant="outline" className={badgeConfig.className}>
                 {badgeConfig.label}
               </Badge>
@@ -163,18 +165,18 @@ export function ServiceCard({
             </CardAction>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-3 pt-2">
-            <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs">
+          <CardContent className="flex flex-col gap-3.5 pt-2 md:gap-3">
+            <div className="rounded-lg bg-muted/50 px-3.5 py-3 text-sm md:px-3 md:py-2 md:text-xs">
               {service.statusBadge === 'UP_TO_DATE' &&
               service.coveredUntilPeriod ? (
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Cubierto hasta:</span>
                   <span className="font-medium text-foreground">
                     {formatPeriodLabel(service.coveredUntilPeriod)}
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">
                     Próximo a pagar:
                   </span>
@@ -186,23 +188,24 @@ export function ServiceCard({
             </div>
 
             {service.resolvedReferenceCode && (
-              <div className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
+              <div className="flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 md:px-3 md:py-2">
                 <div className="flex flex-col overflow-hidden">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground md:text-[11px]">
                     Referencia ({formatPeriodLabel(service.nextPendingPeriod)})
                   </span>
-                  <code className="truncate font-mono text-xs font-semibold">
+                  <code className="truncate font-mono text-sm font-semibold md:text-xs">
                     {service.resolvedReferenceCode}
                   </code>
                 </div>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-sm"
+                  className="md:size-6"
                   onClick={handleCopyReference}
                   aria-label="Copiar referencia"
                 >
-                  <CopyIcon className="size-3.5" />
+                  <CopyIcon className="size-4 md:size-3.5" />
                 </Button>
               </div>
             )}
