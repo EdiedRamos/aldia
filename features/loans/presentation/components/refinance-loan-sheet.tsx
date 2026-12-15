@@ -22,13 +22,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalFooter,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import type { EnrichedLoan } from '@/features/loans/application/get-loans-board.use-case'
 import {
   formatCurrency,
@@ -251,233 +252,233 @@ export function RefinanceLoanSheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto sm:max-w-xl"
-        >
-          <SheetHeader>
-            <SheetTitle>Refinanciar — {loan.contact.name}</SheetTitle>
-            <SheetDescription>
+      <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+        <ResponsiveModalContent className="md:max-w-xl">
+          <ResponsiveModalHeader>
+            <ResponsiveModalTitle>
+              Refinanciar — {loan.contact.name}
+            </ResponsiveModalTitle>
+            <ResponsiveModalDescription>
               El préstamo actual (saldo pendiente:{' '}
               <span className="font-medium text-foreground">
                 {formatCurrency(loan.totals.remainingTotal)}
               </span>
               ) se congelará como <strong>Refinanciado</strong> y se creará un
               nuevo préstamo enlazado.
-            </SheetDescription>
-          </SheetHeader>
+            </ResponsiveModalDescription>
+          </ResponsiveModalHeader>
 
           <form
             onSubmit={handleRequestConfirm}
-            className="flex flex-1 flex-col px-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="refinance-model">
-                  Nueva modalidad
-                </FieldLabel>
-                <Select
-                  value={interestModel}
-                  onValueChange={(value) => {
-                    if (value !== null) {
-                      handleModelChange(value as LoanInterestModel)
-                    }
-                  }}
-                >
-                  <SelectTrigger id="refinance-model" className="w-full">
-                    <SelectValue>
-                      {INTEREST_MODEL_LABELS[interestModel]}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {INTEREST_MODELS.map((model) => (
-                      <SelectItem key={model} value={model}>
-                        {INTEREST_MODEL_LABELS[model]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldDescription>
-                  {INTEREST_MODEL_DESCRIPTIONS[interestModel]}
-                </FieldDescription>
-              </Field>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ResponsiveModalBody>
+              <FieldGroup>
                 <Field>
-                  <FieldLabel htmlFor="refinance-principal">
-                    Saldo acordado a refinanciar (COP)
+                  <FieldLabel htmlFor="refinance-model">
+                    Nueva modalidad
                   </FieldLabel>
-                  <Input
-                    id="refinance-principal"
-                    type="number"
-                    min="1"
-                    step="any"
-                    value={principalInput}
-                    onChange={(event) => {
-                      setPrincipalInput(event.target.value)
-                      setCustomInstallments(null)
+                  <Select
+                    value={interestModel}
+                    onValueChange={(value) => {
+                      if (value !== null) {
+                        handleModelChange(value as LoanInterestModel)
+                      }
                     }}
-                    required
-                  />
+                  >
+                    <SelectTrigger id="refinance-model" className="w-full">
+                      <SelectValue>
+                        {INTEREST_MODEL_LABELS[interestModel]}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {INTEREST_MODELS.map((model) => (
+                        <SelectItem key={model} value={model}>
+                          {INTEREST_MODEL_LABELS[model]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldDescription>
+                    {INTEREST_MODEL_DESCRIPTIONS[interestModel]}
+                  </FieldDescription>
                 </Field>
 
-                <Field>
-                  <FieldLabel htmlFor="refinance-date">
-                    Fecha del nuevo acuerdo
-                  </FieldLabel>
-                  <Input
-                    id="refinance-date"
-                    type="date"
-                    value={disbursementDate}
-                    onChange={(event) => {
-                      setDisbursementDate(event.target.value)
-                      setCustomInstallments(null)
-                    }}
-                    required
-                  />
-                </Field>
-              </div>
-
-              {(needsInterestRate || needsInstallmentCount) && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {needsInterestRate && (
-                    <Field>
-                      <FieldLabel htmlFor="refinance-rate">
-                        {interestModel === 'SINGLE_PAYMENT'
-                          ? 'Interés total (%)'
-                          : interestModel === 'OPEN_ENDED'
-                            ? '% de interés mensual (opcional)'
-                            : 'Tasa de interés por periodo (%)'}
-                      </FieldLabel>
-                      <Input
-                        id="refinance-rate"
-                        type="number"
-                        min="0"
-                        max="1000"
-                        step="0.1"
-                        value={interestRateInput}
-                        onChange={(event) => {
-                          setInterestRateInput(event.target.value)
-                          setCustomInstallments(null)
-                        }}
-                      />
-                    </Field>
-                  )}
+                  <Field>
+                    <FieldLabel htmlFor="refinance-principal">
+                      Saldo acordado a refinanciar (COP)
+                    </FieldLabel>
+                    <Input
+                      id="refinance-principal"
+                      type="number"
+                      min="1"
+                      step="any"
+                      value={principalInput}
+                      onChange={(event) => {
+                        setPrincipalInput(event.target.value)
+                        setCustomInstallments(null)
+                      }}
+                      required
+                    />
+                  </Field>
 
-                  {isOpenEndedWithInterest && (
-                    <Field>
-                      <FieldLabel htmlFor="refinance-billing-day">
-                        Día de cobro mensual (1–31)
-                      </FieldLabel>
-                      <Input
-                        id="refinance-billing-day"
-                        type="number"
-                        min="1"
-                        max="31"
-                        step="1"
-                        value={monthlyBillingDayInput}
-                        onChange={(event) =>
-                          setMonthlyBillingDayInput(event.target.value)
-                        }
-                        required
-                      />
-                    </Field>
-                  )}
-
-                  {needsInstallmentCount && (
-                    <Field>
-                      <FieldLabel htmlFor="refinance-count">
-                        Número de cuotas
-                      </FieldLabel>
-                      <Input
-                        id="refinance-count"
-                        type="number"
-                        min="1"
-                        max="120"
-                        step="1"
-                        value={installmentCountInput}
-                        onChange={(event) => {
-                          setInstallmentCountInput(event.target.value)
-                          setCustomInstallments(null)
-                        }}
-                      />
-                    </Field>
-                  )}
+                  <Field>
+                    <FieldLabel htmlFor="refinance-date">
+                      Fecha del nuevo acuerdo
+                    </FieldLabel>
+                    <Input
+                      id="refinance-date"
+                      type="date"
+                      value={disbursementDate}
+                      onChange={(event) => {
+                        setDisbursementDate(event.target.value)
+                        setCustomInstallments(null)
+                      }}
+                      required
+                    />
+                  </Field>
                 </div>
-              )}
 
-              {interestModel === 'OPEN_ENDED' ? (
-                isOpenEndedWithInterest ? (
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
-                    <BellRingIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <p>
-                      Interés mensual estimado:{' '}
-                      <strong>
-                        {formatCurrency(estimatedMonthlyInterest)} / mes
-                      </strong>{' '}
-                      (día {parsedBillingDay} de cada mes). Activará
-                      recordatorios mensuales automáticos.
-                    </p>
+                {(needsInterestRate || needsInstallmentCount) && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {needsInterestRate && (
+                      <Field>
+                        <FieldLabel htmlFor="refinance-rate">
+                          {interestModel === 'SINGLE_PAYMENT'
+                            ? 'Interés total (%)'
+                            : interestModel === 'OPEN_ENDED'
+                              ? '% de interés mensual (opcional)'
+                              : 'Tasa de interés por periodo (%)'}
+                        </FieldLabel>
+                        <Input
+                          id="refinance-rate"
+                          type="number"
+                          min="0"
+                          max="1000"
+                          step="0.1"
+                          value={interestRateInput}
+                          onChange={(event) => {
+                            setInterestRateInput(event.target.value)
+                            setCustomInstallments(null)
+                          }}
+                        />
+                      </Field>
+                    )}
+
+                    {isOpenEndedWithInterest && (
+                      <Field>
+                        <FieldLabel htmlFor="refinance-billing-day">
+                          Día de cobro mensual (1–31)
+                        </FieldLabel>
+                        <Input
+                          id="refinance-billing-day"
+                          type="number"
+                          min="1"
+                          max="31"
+                          step="1"
+                          value={monthlyBillingDayInput}
+                          onChange={(event) =>
+                            setMonthlyBillingDayInput(event.target.value)
+                          }
+                          required
+                        />
+                      </Field>
+                    )}
+
+                    {needsInstallmentCount && (
+                      <Field>
+                        <FieldLabel htmlFor="refinance-count">
+                          Número de cuotas
+                        </FieldLabel>
+                        <Input
+                          id="refinance-count"
+                          type="number"
+                          min="1"
+                          max="120"
+                          step="1"
+                          value={installmentCountInput}
+                          onChange={(event) => {
+                            setInstallmentCountInput(event.target.value)
+                            setCustomInstallments(null)
+                          }}
+                        />
+                      </Field>
+                    )}
                   </div>
+                )}
+
+                {interestModel === 'OPEN_ENDED' ? (
+                  isOpenEndedWithInterest ? (
+                    <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
+                      <BellRingIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <p>
+                        Interés mensual estimado:{' '}
+                        <strong>
+                          {formatCurrency(estimatedMonthlyInterest)} / mes
+                        </strong>{' '}
+                        (día {parsedBillingDay} de cada mes). Activará
+                        recordatorios mensuales automáticos.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+                      <InfinityIcon className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                      <p>
+                        El nuevo préstamo quedará sin plazo fijo ni
+                        recordatorios y aceptará abonos libres directos al
+                        capital.
+                      </p>
+                    </div>
+                  )
                 ) : (
-                  <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
-                    <InfinityIcon className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
-                    <p>
-                      El nuevo préstamo quedará sin plazo fijo ni recordatorios
-                      y aceptará abonos libres directos al capital.
-                    </p>
-                  </div>
-                )
-              ) : (
-                effectiveInstallments.length > 0 && (
-                  <LoanScheduleEditor
-                    interestModel={interestModel}
-                    installments={effectiveInstallments}
-                    isCustomized={customInstallments !== null}
-                    onChange={(next) => setCustomInstallments(next)}
-                    onReset={() => setCustomInstallments(null)}
-                    disabled={isPending}
+                  effectiveInstallments.length > 0 && (
+                    <LoanScheduleEditor
+                      interestModel={interestModel}
+                      installments={effectiveInstallments}
+                      isCustomized={customInstallments !== null}
+                      onChange={(next) => setCustomInstallments(next)}
+                      onReset={() => setCustomInstallments(null)}
+                      disabled={isPending}
+                    />
+                  )
+                )}
+
+                <Field>
+                  <FieldLabel htmlFor="refinance-notes">
+                    Notas del acuerdo (opcional)
+                  </FieldLabel>
+                  <textarea
+                    id="refinance-notes"
+                    rows={2}
+                    maxLength={1000}
+                    placeholder="Ej. Se acordó refinanciar el saldo restante en 3 cuotas..."
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
                   />
-                )
-              )}
+                </Field>
 
-              <Field>
-                <FieldLabel htmlFor="refinance-notes">
-                  Notas del acuerdo (opcional)
-                </FieldLabel>
-                <textarea
-                  id="refinance-notes"
-                  rows={2}
-                  maxLength={1000}
-                  placeholder="Ej. Se acordó refinanciar el saldo restante en 3 cuotas..."
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
-                />
-              </Field>
+                {errorMessage && <FieldError>{errorMessage}</FieldError>}
+              </FieldGroup>
+            </ResponsiveModalBody>
 
-              {errorMessage && <FieldError>{errorMessage}</FieldError>}
-            </FieldGroup>
-
-            <SheetFooter className="px-0 pt-6">
-              <div className="flex w-full justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                  disabled={isPending}
-                >
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  Continuar a confirmación
-                </Button>
-              </div>
-            </SheetFooter>
+            <ResponsiveModalFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isPending}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                Continuar a confirmación
+              </Button>
+            </ResponsiveModalFooter>
           </form>
-        </SheetContent>
-      </Sheet>
+        </ResponsiveModalContent>
+      </ResponsiveModal>
 
       <ConfirmDialog
         open={confirmOpen}

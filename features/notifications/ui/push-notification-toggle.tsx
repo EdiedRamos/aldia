@@ -57,11 +57,11 @@ export function PushNotificationToggle({
     return (
       <div
         className={cn(
-          'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3',
+          'flex flex-col items-start justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:px-4 sm:py-3',
           className
         )}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <BellOffIcon className="size-4" aria-hidden="true" />
           </div>
@@ -69,7 +69,7 @@ export function PushNotificationToggle({
             <p className="text-sm leading-none font-medium">
               Alertas push de servicios
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground md:text-xs">
               Disponible en cuentas autorizadas para recibir recordatorios en tu
               dispositivo.
             </p>
@@ -110,7 +110,7 @@ export function PushNotificationToggle({
       <div
         role="status"
         className={cn(
-          'flex items-start gap-3 rounded-xl border bg-muted/40 px-4 py-3 text-sm',
+          'flex flex-col items-start gap-2.5 rounded-xl border bg-muted/40 p-4 text-sm sm:flex-row sm:gap-3 sm:px-4 sm:py-3',
           className
         )}
       >
@@ -121,7 +121,7 @@ export function PushNotificationToggle({
           <p className="font-medium text-foreground">
             Activa las alertas desde tu pantalla de inicio
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground md:text-xs">
             En iOS debes abrir <span className="font-medium">aldia</span> desde
             el ícono de tu pantalla de inicio (Compartir → Agregar a inicio)
             para activar las notificaciones push.
@@ -151,11 +151,11 @@ export function PushNotificationToggle({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3',
+        'flex flex-col items-start justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:px-4 sm:py-3',
         className
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-3">
         <div
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-lg',
@@ -182,7 +182,7 @@ export function PushNotificationToggle({
                 ? 'Alertas bloqueadas'
                 : 'Alertas push de servicios'}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground md:text-xs">
             {isSubscribed
               ? 'Recibirás recordatorios de pagos directamente en este dispositivo.'
               : permission === 'denied'

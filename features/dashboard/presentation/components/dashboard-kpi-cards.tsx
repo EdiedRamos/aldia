@@ -81,14 +81,14 @@ export function DashboardKpiCards({
               </Badge>
             )}
           </div>
-          <CardTitle className="text-2xl font-semibold tabular-nums">
+          <CardTitle className="text-3xl font-semibold tabular-nums md:text-2xl">
             {summary.servicesPaid}{' '}
             <span className="text-base font-normal text-muted-foreground">
               / {summary.servicesTotalDue} pagados
             </span>
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2 pt-0">
+        <CardContent className="flex flex-col gap-2.5 pt-0 md:gap-2">
           {summary.servicesTotalDue > 0 && (
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
@@ -97,7 +97,7 @@ export function DashboardKpiCards({
               />
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground md:text-xs">
             {summary.servicesTotalDue === 0
               ? `Sin servicios activos en ${periodLabel}`
               : servicesPending === 0
@@ -124,11 +124,11 @@ export function DashboardKpiCards({
               </Badge>
             )}
           </div>
-          <CardTitle className="text-2xl font-semibold tabular-nums">
+          <CardTitle className="text-3xl font-semibold tabular-nums md:text-2xl">
             {formatCurrency(summary.loansExpectedCollection)}
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2 pt-0">
+        <CardContent className="flex flex-col gap-2.5 pt-0 md:gap-2">
           {summary.loansExpectedCollection > 0 && (
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
@@ -137,7 +137,7 @@ export function DashboardKpiCards({
               />
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm md:gap-y-0.5 md:text-xs">
             <span className="font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
               Recaudado: {formatCurrency(summary.loansCollected)}
             </span>
@@ -155,12 +155,12 @@ export function DashboardKpiCards({
             <WalletIcon className="size-3.5 text-primary" />
             <span>Capital Activo Prestado</span>
           </CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums">
+          <CardTitle className="text-3xl font-semibold tabular-nums md:text-2xl">
             {formatCurrency(summary.activePrincipalTotal)}
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground md:text-xs">
             {summary.activePrincipalTotal > 0
               ? 'Capital vigente pendiente de recuperación'
               : 'Sin capital activo prestado actualmente'}
@@ -191,12 +191,12 @@ export function DashboardKpiCards({
           </CardDescription>
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle
-              className={`text-2xl font-semibold tabular-nums ${
+              className={`text-3xl font-semibold tabular-nums md:text-2xl ${
                 summary.overdueCount > 0 ? 'text-destructive' : ''
               }`}
             >
               {summary.overdueCount}
-              <span className="ml-1 text-sm font-normal text-muted-foreground">
+              <span className="ml-1 text-base font-normal text-muted-foreground md:text-sm">
                 {summary.overdueCount === 1 ? 'vencido' : 'vencidos'}
               </span>
             </CardTitle>
@@ -211,7 +211,7 @@ export function DashboardKpiCards({
           </div>
         </CardHeader>
         <CardContent className="pt-0">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground md:text-xs">
             {!hasUrgentItems
               ? 'Sin vencimientos urgentes ni atrasos'
               : summary.overdueCount > 0 && upcoming3DaysCount > 0

@@ -86,32 +86,32 @@ export function ContactsView({ contacts }: ContactsViewProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full max-w-md flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div className="flex flex-wrap items-center justify-between gap-3.5 md:gap-3">
+        <div className="relative w-full flex-1 sm:max-w-md">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5" />
           <Input
             type="search"
             placeholder="Buscar por nombre, teléfono o intermediario..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="pr-8 pl-8"
+            className="pr-11 pl-9 md:pr-8 md:pl-8"
             aria-label="Buscar contactos"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+              className="absolute top-1/2 right-0.5 flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground md:right-1.5 md:size-6"
               aria-label="Limpiar búsqueda"
             >
-              <XIcon className="size-3.5" />
+              <XIcon className="size-4 md:size-3.5" />
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
           {contacts.length > 0 && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground md:text-xs">
               {searchQuery.trim()
                 ? `${filteredContacts.length} de ${contacts.length} contactos`
                 : `${contacts.length} ${contacts.length === 1 ? 'contacto' : 'contactos'}`}

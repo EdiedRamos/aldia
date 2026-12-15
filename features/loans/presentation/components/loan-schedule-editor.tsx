@@ -115,7 +115,7 @@ export function LoanScheduleEditor({
         </div>
       </div>
 
-      <div className="max-h-64 overflow-y-auto rounded-lg border bg-background">
+      <div className="max-h-64 overflow-x-auto overflow-y-auto rounded-lg border bg-background">
         <table className="w-full text-xs">
           <thead className="sticky top-0 border-b bg-muted/60 text-muted-foreground">
             <tr>
@@ -147,7 +147,7 @@ export function LoanScheduleEditor({
                       }
                       disabled={disabled}
                       aria-label={`Fecha cuota ${index + 1}`}
-                      className="h-7 min-w-30 px-1.5 text-xs"
+                      className="h-10 min-w-36 px-2 text-base md:h-7 md:min-w-30 md:px-1.5 md:text-xs"
                     />
                   </td>
                   <td className="px-1.5 py-1.5">
@@ -165,7 +165,7 @@ export function LoanScheduleEditor({
                       }
                       disabled={disabled}
                       aria-label={`Capital cuota ${index + 1}`}
-                      className="h-7 min-w-22 px-1.5 text-right text-xs tabular-nums"
+                      className="h-10 min-w-24 px-2 text-right text-base tabular-nums md:h-7 md:min-w-22 md:px-1.5 md:text-xs"
                     />
                   </td>
                   <td className="px-1.5 py-1.5">
@@ -183,7 +183,7 @@ export function LoanScheduleEditor({
                       }
                       disabled={disabled || isNoInterest}
                       aria-label={`Interés cuota ${index + 1}`}
-                      className="h-7 min-w-20 px-1.5 text-right text-xs tabular-nums"
+                      className="h-10 min-w-24 px-2 text-right text-base tabular-nums md:h-7 md:min-w-20 md:px-1.5 md:text-xs"
                     />
                   </td>
                   <td className="px-2 py-1.5 text-right font-medium whitespace-nowrap tabular-nums">

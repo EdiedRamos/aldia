@@ -47,8 +47,8 @@ export function ServicesBoardView({ board }: ServicesBoardViewProps) {
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
       <Tabs defaultValue="active" className="w-full">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-3.5 md:gap-3">
+          <TabsList className="w-full sm:w-fit">
             <TabsTrigger value="active">
               Activos ({board.active.length})
             </TabsTrigger>
@@ -57,7 +57,11 @@ export function ServicesBoardView({ board }: ServicesBoardViewProps) {
             </TabsTrigger>
           </TabsList>
 
-          <Button onClick={handleOpenCreate} size="sm">
+          <Button
+            onClick={handleOpenCreate}
+            size="sm"
+            className="w-full sm:w-auto"
+          >
             <PlusIcon />
             <span>Nuevo Servicio</span>
           </Button>

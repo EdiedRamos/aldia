@@ -29,12 +29,13 @@ import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import type { EnrichedLoan } from '@/features/loans/application/get-loans-board.use-case'
 import {
   formatCurrency,
@@ -200,20 +201,19 @@ export function LoanDetailSheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto sm:max-w-xl"
-        >
-          <SheetHeader>
-            <SheetTitle>Préstamo — {loan.contact.name}</SheetTitle>
-            <SheetDescription>
+      <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+        <ResponsiveModalContent desktopVariant="sheet" className="md:max-w-xl">
+          <ResponsiveModalHeader>
+            <ResponsiveModalTitle>
+              Préstamo — {loan.contact.name}
+            </ResponsiveModalTitle>
+            <ResponsiveModalDescription>
               {INTEREST_MODEL_LABELS[loan.interestModel]} · Desembolsado el{' '}
               {formatIsoDateDisplay(loan.disbursementDate)}
-            </SheetDescription>
-          </SheetHeader>
+            </ResponsiveModalDescription>
+          </ResponsiveModalHeader>
 
-          <div className="flex flex-col gap-5 px-4 pb-6">
+          <ResponsiveModalBody className="flex flex-col gap-5 pb-6">
             {/* Context badges & disbursement receipt */}
             <div className="flex flex-wrap items-center gap-2">
               {loan.isViaIntermediary && loan.guarantorContact && (
@@ -243,28 +243,28 @@ export function LoanDetailSheet({
             </div>
 
             {/* Summary grid */}
-            <div className="grid grid-cols-2 gap-3 rounded-xl border bg-muted/20 p-3.5 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3.5 rounded-xl border bg-muted/20 p-4 text-sm sm:grid-cols-4 md:gap-3 md:p-3.5 md:text-xs">
               <div>
                 <p className="text-muted-foreground">Capital</p>
-                <p className="mt-0.5 text-sm font-semibold tabular-nums">
+                <p className="mt-0.5 text-lg font-semibold tabular-nums md:text-sm">
                   {formatCurrency(loan.totalPrincipalDue)}
                 </p>
               </div>
               <div>
                 <p className="text-muted-foreground">Intereses</p>
-                <p className="mt-0.5 text-sm font-semibold tabular-nums">
+                <p className="mt-0.5 text-lg font-semibold tabular-nums md:text-sm">
                   {formatCurrency(loan.totalInterestDue)}
                 </p>
               </div>
               <div>
                 <p className="text-muted-foreground">Recuperado</p>
-                <p className="mt-0.5 text-sm font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                <p className="mt-0.5 text-lg font-semibold text-emerald-600 tabular-nums md:text-sm dark:text-emerald-400">
                   {formatCurrency(loan.totals.totalPaid)}
                 </p>
               </div>
               <div>
                 <p className="text-muted-foreground">Saldo pendiente</p>
-                <p className="mt-0.5 text-sm font-semibold tabular-nums">
+                <p className="mt-0.5 text-lg font-semibold tabular-nums md:text-sm">
                   {formatCurrency(loan.totals.remainingTotal)}
                 </p>
               </div>
@@ -401,7 +401,7 @@ export function LoanDetailSheet({
                     return (
                       <div
                         key={inst.installmentNumber}
-                        className="rounded-xl border bg-card p-3 text-xs"
+                        className="rounded-xl border bg-card p-4 text-sm md:p-3 md:text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -506,14 +506,14 @@ export function LoanDetailSheet({
                                   onChange={(event) =>
                                     setEditDueDate(event.target.value)
                                   }
-                                  className="h-8 text-xs"
+                                  className="h-11 text-base md:h-8 md:text-xs"
                                   disabled={isUpdating}
                                 />
                               </div>
                               <div className="flex flex-col gap-1">
                                 <Label
                                   htmlFor={`edit-late-${inst.installmentNumber}`}
-                                  className="text-[11px]"
+                                  className="text-xs md:text-[11px]"
                                 >
                                   Recargo por mora (COP)
                                 </Label>
@@ -526,7 +526,7 @@ export function LoanDetailSheet({
                                   onChange={(event) =>
                                     setEditLateFee(event.target.value)
                                   }
-                                  className="h-8 text-xs tabular-nums"
+                                  className="h-11 text-base tabular-nums md:h-8 md:text-xs"
                                   disabled={isUpdating}
                                 />
                               </div>
@@ -536,7 +536,7 @@ export function LoanDetailSheet({
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-7 text-xs"
+                                className="text-sm md:h-7 md:text-xs"
                                 onClick={() => setEditingNumber(null)}
                                 disabled={isUpdating}
                               >
@@ -545,7 +545,7 @@ export function LoanDetailSheet({
                               <Button
                                 type="button"
                                 size="sm"
-                                className="h-7 text-xs"
+                                className="text-sm md:h-7 md:text-xs"
                                 onClick={() =>
                                   handleSaveInstallment(inst.installmentNumber)
                                 }
@@ -581,7 +581,7 @@ export function LoanDetailSheet({
                     return (
                       <div
                         key={payment.id}
-                        className={`flex flex-col gap-1.5 rounded-xl border p-3 text-xs ${
+                        className={`flex flex-col gap-2 rounded-xl border p-4 text-sm md:gap-1.5 md:p-3 md:text-xs ${
                           isVoided
                             ? 'border-dashed bg-muted/30 opacity-80'
                             : 'bg-card'
@@ -590,7 +590,7 @@ export function LoanDetailSheet({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`text-sm font-semibold tabular-nums ${
+                              className={`text-base font-semibold tabular-nums md:text-sm ${
                                 isVoided
                                   ? 'text-muted-foreground line-through'
                                   : 'text-emerald-600 dark:text-emerald-400'
@@ -611,13 +611,13 @@ export function LoanDetailSheet({
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2 md:gap-1.5">
                             {payment.receiptPath ? (
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-7 text-xs"
+                                className="text-sm md:h-7 md:text-xs"
                                 onClick={() =>
                                   onPreviewReceipt({
                                     receiptPath: payment.receiptPath!,
@@ -626,7 +626,7 @@ export function LoanDetailSheet({
                                   })
                                 }
                               >
-                                <EyeIcon className="size-3" />
+                                <EyeIcon className="size-3.5 md:size-3" />
                                 <span>Ver comprobante</span>
                               </Button>
                             ) : (
@@ -635,7 +635,7 @@ export function LoanDetailSheet({
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="h-7 text-xs"
+                                  className="text-sm md:h-7 md:text-xs"
                                   onClick={() =>
                                     onAttachReceipt({
                                       kind: 'payment',
@@ -646,7 +646,7 @@ export function LoanDetailSheet({
                                     })
                                   }
                                 >
-                                  <UploadIcon className="size-3" />
+                                  <UploadIcon className="size-3.5 md:size-3" />
                                   <span>Adjuntar comprobante</span>
                                 </Button>
                               )
@@ -657,10 +657,10 @@ export function LoanDetailSheet({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-7 text-xs text-muted-foreground hover:text-destructive"
+                                className="text-sm text-muted-foreground hover:text-destructive md:h-7 md:text-xs"
                                 onClick={() => openVoidDialog(payment)}
                               >
-                                <BanIcon className="size-3" />
+                                <BanIcon className="size-3.5 md:size-3" />
                                 <span>Anular abono</span>
                               </Button>
                             )}
@@ -712,9 +712,9 @@ export function LoanDetailSheet({
                 </div>
               )}
             </section>
-          </div>
-        </SheetContent>
-      </Sheet>
+          </ResponsiveModalBody>
+        </ResponsiveModalContent>
+      </ResponsiveModal>
 
       <Dialog
         open={Boolean(voidingPayment)}
@@ -724,7 +724,7 @@ export function LoanDetailSheet({
           }
         }}
       >
-        <DialogContent className="sm:max-w-md" showCloseButton={!isVoiding}>
+        <DialogContent className="md:max-w-md" showCloseButton={!isVoiding}>
           <DialogHeader>
             <DialogTitle>Anular abono</DialogTitle>
             <DialogDescription className="pt-1 text-sm">

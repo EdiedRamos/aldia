@@ -215,7 +215,7 @@ export function LoanStatementModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-h-[90dvh] sm:max-w-md"
+        className="max-h-[90dvh] md:max-w-lg"
         showCloseButton={!isBusy}
       >
         <DialogHeader>

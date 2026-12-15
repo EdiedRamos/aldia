@@ -202,7 +202,7 @@ export function DashboardCalendar({
         <CardHeader className="gap-3 border-b pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
+              <CardTitle className="flex items-center gap-2 text-xl md:text-lg">
                 <CalendarDaysIcon className="size-4 text-muted-foreground" />
                 <span>{periodLabel}</span>
               </CardTitle>
@@ -246,7 +246,7 @@ export function DashboardCalendar({
           </div>
 
           {/* Color Legend */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground md:text-xs">
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-amber-500" />
               <span>Egreso / Servicio</span>
@@ -266,13 +266,13 @@ export function DashboardCalendar({
           </div>
         </CardHeader>
 
-        <CardContent className="p-3 sm:p-4">
+        <CardContent className="px-2.5 py-3 sm:p-5 md:p-4">
           {/* Weekday Headers (Monday - Sunday) */}
           <div className="mb-1.5 grid grid-cols-7 gap-1 sm:gap-1.5">
             {WEEKDAY_LABELS.map((label) => (
               <div
                 key={label}
-                className="py-1 text-center text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                className="py-1 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase md:text-[11px]"
               >
                 {label}
               </div>
@@ -307,7 +307,7 @@ export function DashboardCalendar({
                   aria-label={`${formatSelectedDateHeading(cell.isoDate)}${dayEvents.length > 0 ? `, ${dayEvents.length} movimientos` : ''}`}
                   aria-pressed={isSelected}
                   className={cn(
-                    'group relative flex min-h-16 flex-col justify-between rounded-lg border p-1.5 text-left transition-all sm:min-h-22 sm:p-2',
+                    'group relative flex min-h-16 flex-col justify-between rounded-lg border p-1 text-left transition-all sm:min-h-22 sm:p-2',
                     cell.isCurrentMonth
                       ? 'cursor-pointer bg-card hover:border-foreground/25 hover:bg-muted/40'
                       : 'cursor-default border-transparent bg-muted/20 text-muted-foreground/35',
@@ -324,10 +324,10 @@ export function DashboardCalendar({
                   )}
                 >
                   {/* Top Row: Day Number & Event Count */}
-                  <div className="flex w-full items-center justify-between gap-1">
+                  <div className="flex w-full items-center justify-between gap-0.5 sm:gap-1">
                     <span
                       className={cn(
-                        'inline-flex size-6 items-center justify-center rounded-full text-xs font-medium tabular-nums',
+                        'inline-flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums sm:size-6',
                         isToday
                           ? 'bg-primary font-semibold text-primary-foreground'
                           : cell.isCurrentMonth
@@ -341,7 +341,7 @@ export function DashboardCalendar({
                     {dayEvents.length > 0 && (
                       <span
                         className={cn(
-                          'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums',
+                          'inline-flex h-4 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[10px] font-semibold tabular-nums sm:min-w-4 sm:px-1',
                           hasOverdue
                             ? 'bg-red-500/15 text-red-700 dark:bg-red-950/60 dark:text-red-300'
                             : allPaid
@@ -417,7 +417,7 @@ export function DashboardCalendar({
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <CardTitle className="text-base">
+                <CardTitle className="text-lg md:text-base">
                   {formatSelectedDateHeading(selectedDate)}
                 </CardTitle>
                 {selectedDate === calendar.todayIso && (
@@ -435,20 +435,22 @@ export function DashboardCalendar({
           </div>
         </CardHeader>
 
-        <CardContent className="flex flex-1 flex-col gap-3 p-4">
+        <CardContent className="flex flex-1 flex-col gap-3.5 p-4 sm:p-5 md:gap-3 md:p-4">
           {selectedDayEvents.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed px-4 py-10 text-center">
               <div className="flex size-10 items-center justify-center rounded-full bg-muted">
                 <CalendarDaysIcon className="size-5 text-muted-foreground" />
               </div>
-              <p className="mt-3 text-sm font-medium">Día despejado</p>
-              <p className="mt-1 max-w-56 text-xs text-muted-foreground">
+              <p className="mt-3 text-base font-medium md:text-sm">
+                Día despejado
+              </p>
+              <p className="mt-1 max-w-60 text-sm text-muted-foreground md:max-w-56 md:text-xs">
                 No tienes vencimientos de servicios ni cobros de préstamos en
                 esta fecha.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3.5 md:gap-3">
               {selectedDayEvents.map((event) => {
                 const statusMeta = EVENT_STATUS_META[event.status]
                 const typeMeta = EVENT_TYPE_META[event.type]
@@ -457,7 +459,7 @@ export function DashboardCalendar({
                   <div
                     key={event.id}
                     className={cn(
-                      'flex flex-col gap-2.5 rounded-xl border p-3 transition-colors',
+                      'flex flex-col gap-3 rounded-xl border p-4 transition-colors sm:p-5 md:gap-2.5 md:p-3',
                       event.status === 'OVERDUE'
                         ? 'border-red-500/35 bg-red-500/[0.03] dark:bg-red-950/25'
                         : event.status === 'PAID'
@@ -466,26 +468,26 @@ export function DashboardCalendar({
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5 md:gap-2">
                         <div
                           className={cn(
-                            'flex size-7 shrink-0 items-center justify-center rounded-lg border',
+                            'flex size-9 shrink-0 items-center justify-center rounded-lg border md:size-7',
                             typeMeta.pillClass
                           )}
                         >
                           {event.type === 'SERVICE_DUE' ? (
-                            <ReceiptTextIcon className="size-3.5" />
+                            <ReceiptTextIcon className="size-4 md:size-3.5" />
                           ) : event.type === 'LOAN_OPEN_INTEREST' ? (
-                            <PercentIcon className="size-3.5" />
+                            <PercentIcon className="size-4 md:size-3.5" />
                           ) : (
-                            <BanknoteIcon className="size-3.5" />
+                            <BanknoteIcon className="size-4 md:size-3.5" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold">
+                          <p className="truncate text-base font-semibold md:text-sm">
                             {event.title}
                           </p>
-                          <p className="truncate text-xs text-muted-foreground">
+                          <p className="truncate text-sm text-muted-foreground md:text-xs">
                             {event.subtitle}
                           </p>
                         </div>
@@ -508,19 +510,22 @@ export function DashboardCalendar({
                       </Badge>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center justify-between gap-2 text-sm md:text-xs">
                       <Badge
                         variant="outline"
-                        className={cn('text-[11px]', typeMeta.pillClass)}
+                        className={cn(
+                          'text-xs md:text-[11px]',
+                          typeMeta.pillClass
+                        )}
                       >
                         {typeMeta.label}
                       </Badge>
                       {event.amount !== null ? (
-                        <span className="text-sm font-semibold tabular-nums">
+                        <span className="text-lg font-semibold tabular-nums md:text-sm">
                           {formatCurrency(event.amount)}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground md:text-xs">
                           Pago mensual
                         </span>
                       )}
@@ -531,13 +536,13 @@ export function DashboardCalendar({
                     <div className="flex items-center justify-between gap-2">
                       <Button
                         variant="outline"
-                        size="xs"
-                        className="flex-1 justify-between"
+                        size="sm"
+                        className="flex-1 justify-between md:h-6 md:px-2 md:text-xs"
                         nativeButton={false}
                         render={<Link href={typeMeta.href} />}
                       >
                         <span>{typeMeta.actionLabel}</span>
-                        <ArrowRightIcon className="size-3" />
+                        <ArrowRightIcon className="size-4 md:size-3" />
                       </Button>
 
                       {event.type !== 'SERVICE_DUE' &&
@@ -545,7 +550,8 @@ export function DashboardCalendar({
                         event.status !== 'PAID' && (
                           <Button
                             variant="ghost"
-                            size="icon-xs"
+                            size="icon-sm"
+                            className="md:size-6"
                             nativeButton={false}
                             aria-label={`Escribir por WhatsApp a ${event.isViaIntermediary && event.guarantorName ? event.guarantorName : (event.contactName ?? event.title)}`}
                             render={
@@ -575,7 +581,7 @@ export function DashboardCalendar({
                               />
                             }
                           >
-                            <MessageCircleIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                            <MessageCircleIcon className="size-4 text-emerald-600 md:size-3.5 dark:text-emerald-400" />
                           </Button>
                         )}
                     </div>

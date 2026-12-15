@@ -45,7 +45,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton={!isLoading}>
+      <DialogContent className="md:max-w-md" showCloseButton={!isLoading}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && (
