@@ -22,13 +22,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalFooter,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import type { EnrichedContact } from '@/features/contacts/application/get-contacts.use-case'
 import {
   formatPhoneDisplay,
@@ -227,199 +228,204 @@ export function ContactFormDialog({
   }
 
   return (
-    <Sheet open={open} onOpenChange={handleSheetOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>
+    <ResponsiveModal open={open} onOpenChange={handleSheetOpenChange}>
+      <ResponsiveModalContent className="md:max-w-lg">
+        <ResponsiveModalHeader>
+          <ResponsiveModalTitle>
             {isEditing ? 'Editar contacto' : 'Nuevo contacto'}
-          </SheetTitle>
-          <SheetDescription>
+          </ResponsiveModalTitle>
+          <ResponsiveModalDescription>
             {isEditing
               ? 'Actualiza la información, intermediario o foto de perfil del contacto.'
               : 'Registra una persona con su teléfono directo o a través de un intermediario de confianza.'}
-          </SheetDescription>
-        </SheetHeader>
+          </ResponsiveModalDescription>
+        </ResponsiveModalHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col px-4">
-          <FieldGroup>
-            <Field>
-              <FieldLabel>Foto de perfil (opcional)</FieldLabel>
-              <div className="flex items-center gap-4 pt-1">
-                <Avatar className="size-16">
-                  {displayedPhotoUrl && (
-                    <AvatarImage
-                      src={displayedPhotoUrl}
-                      alt={name || 'Avatar del contacto'}
-                    />
-                  )}
-                  <AvatarFallback className="text-base font-medium">
-                    {getContactInitials(name || '?')}
-                  </AvatarFallback>
-                </Avatar>
-
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isPending || isProcessingPhoto}
-                    >
-                      {isProcessingPhoto ? (
-                        <LoaderCircleIcon className="size-3.5 animate-spin" />
-                      ) : (
-                        <CameraIcon className="size-3.5" />
-                      )}
-                      <span>
-                        {isProcessingPhoto
-                          ? 'Procesando...'
-                          : displayedPhotoUrl
-                            ? 'Cambiar foto'
-                            : 'Subir foto'}
-                      </span>
-                    </Button>
-
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <ResponsiveModalBody>
+            <FieldGroup>
+              <Field>
+                <FieldLabel>Foto de perfil (opcional)</FieldLabel>
+                <div className="flex items-center gap-4 pt-1">
+                  <Avatar className="size-16">
                     {displayedPhotoUrl && (
+                      <AvatarImage
+                        src={displayedPhotoUrl}
+                        alt={name || 'Avatar del contacto'}
+                      />
+                    )}
+                    <AvatarFallback className="text-base font-medium">
+                      {getContactInitials(name || '?')}
+                    </AvatarFallback>
+                  </Avatar>
+
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        onClick={handleRemovePhoto}
-                        disabled={isPending}
-                        className="text-destructive hover:text-destructive"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isPending || isProcessingPhoto}
                       >
-                        <Trash2Icon className="size-3.5" />
-                        <span>Quitar</span>
-                      </Button>
-                    )}
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    JPG, PNG o WebP (máx. 2 MB). Se optimiza automáticamente.
-                  </span>
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept={IMAGE_FILE_ACCEPT}
-                  className="sr-only"
-                  onChange={handleFileChange}
-                />
-              </div>
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="contact-name">Nombre completo</FieldLabel>
-              <Input
-                id="contact-name"
-                name="name"
-                placeholder="Ej. María Fernanda López"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={120}
-                required
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="contact-phone">
-                Teléfono (opcional si tiene intermediario)
-              </FieldLabel>
-              <Input
-                id="contact-phone"
-                name="phone"
-                type="tel"
-                placeholder="Ej. 300 123 4567 o +57 300 123 4567"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-              />
-              <FieldDescription>
-                Los números móviles de 10 dígitos en Colombia se guardan
-                automáticamente con prefijo +57.
-              </FieldDescription>
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="contact-guarantor">
-                Intermediario / Codeudor (opcional)
-              </FieldLabel>
-              <Select
-                value={guarantorContactId}
-                onValueChange={(value) => {
-                  if (value !== null) {
-                    setGuarantorContactId(value)
-                  }
-                }}
-              >
-                <SelectTrigger id="contact-guarantor" className="w-full">
-                  <SelectValue placeholder="Sin intermediario">
-                    {selectedGuarantor
-                      ? `${selectedGuarantor.name}${selectedGuarantor.phone ? ` (${formatPhoneDisplay(selectedGuarantor.phone)})` : ''}`
-                      : 'Sin intermediario'}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_GUARANTOR_VALUE}>
-                    Sin intermediario
-                  </SelectItem>
-                  {eligibleGuarantors.map((candidate) => (
-                    <SelectItem key={candidate.id} value={candidate.id}>
-                      <span>{candidate.name}</span>
-                      {candidate.phone && (
-                        <span className="text-xs text-muted-foreground">
-                          ({formatPhoneDisplay(candidate.phone)})
+                        {isProcessingPhoto ? (
+                          <LoaderCircleIcon className="size-3.5 animate-spin" />
+                        ) : (
+                          <CameraIcon className="size-3.5" />
+                        )}
+                        <span>
+                          {isProcessingPhoto
+                            ? 'Procesando...'
+                            : displayedPhotoUrl
+                              ? 'Cambiar foto'
+                              : 'Subir foto'}
                         </span>
+                      </Button>
+
+                      {displayedPhotoUrl && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleRemovePhoto}
+                          disabled={isPending}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <Trash2Icon className="size-3.5" />
+                          <span>Quitar</span>
+                        </Button>
                       )}
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      JPG, PNG o WebP (máx. 2 MB). Se optimiza automáticamente.
+                    </span>
+                  </div>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={IMAGE_FILE_ACCEPT}
+                    className="sr-only"
+                    onChange={handleFileChange}
+                  />
+                </div>
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="contact-name">Nombre completo</FieldLabel>
+                <Input
+                  id="contact-name"
+                  name="name"
+                  placeholder="Ej. María Fernanda López"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={120}
+                  required
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="contact-phone">
+                  Teléfono (opcional si tiene intermediario)
+                </FieldLabel>
+                <Input
+                  id="contact-phone"
+                  name="phone"
+                  type="tel"
+                  placeholder="Ej. 300 123 4567 o +57 300 123 4567"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                />
+                <FieldDescription>
+                  Los números móviles de 10 dígitos en Colombia se guardan
+                  automáticamente con prefijo +57.
+                </FieldDescription>
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="contact-guarantor">
+                  Intermediario / Codeudor (opcional)
+                </FieldLabel>
+                <Select
+                  value={guarantorContactId}
+                  onValueChange={(value) => {
+                    if (value !== null) {
+                      setGuarantorContactId(value)
+                    }
+                  }}
+                >
+                  <SelectTrigger id="contact-guarantor" className="w-full">
+                    <SelectValue placeholder="Sin intermediario">
+                      {selectedGuarantor
+                        ? `${selectedGuarantor.name}${selectedGuarantor.phone ? ` (${formatPhoneDisplay(selectedGuarantor.phone)})` : ''}`
+                        : 'Sin intermediario'}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_GUARANTOR_VALUE}>
+                      Sin intermediario
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldDescription>
-                {eligibleGuarantors.length > 0
-                  ? 'Úsalo si no tienes el número directo de esta persona y la contactas a través de alguien de confianza.'
-                  : 'Agrega primero un contacto con teléfono propio para poder asignarlo como intermediario.'}
-              </FieldDescription>
-            </Field>
+                    {eligibleGuarantors.map((candidate) => (
+                      <SelectItem key={candidate.id} value={candidate.id}>
+                        <span>{candidate.name}</span>
+                        {candidate.phone && (
+                          <span className="text-xs text-muted-foreground">
+                            ({formatPhoneDisplay(candidate.phone)})
+                          </span>
+                        )}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldDescription>
+                  {eligibleGuarantors.length > 0
+                    ? 'Úsalo si no tienes el número directo de esta persona y la contactas a través de alguien de confianza.'
+                    : 'Agrega primero un contacto con teléfono propio para poder asignarlo como intermediario.'}
+                </FieldDescription>
+              </Field>
 
-            <Field>
-              <FieldLabel htmlFor="contact-notes">Notas (opcional)</FieldLabel>
-              <textarea
-                id="contact-notes"
-                name="notes"
-                rows={3}
-                maxLength={500}
-                placeholder="Ej. Hermano de Carlos, trabaja en el centro..."
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
-              />
-            </Field>
+              <Field>
+                <FieldLabel htmlFor="contact-notes">
+                  Notas (opcional)
+                </FieldLabel>
+                <textarea
+                  id="contact-notes"
+                  name="notes"
+                  rows={3}
+                  maxLength={500}
+                  placeholder="Ej. Hermano de Carlos, trabaja en el centro..."
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+                />
+              </Field>
 
-            {errorMessage && <FieldError>{errorMessage}</FieldError>}
-          </FieldGroup>
+              {errorMessage && <FieldError>{errorMessage}</FieldError>}
+            </FieldGroup>
+          </ResponsiveModalBody>
 
-          <SheetFooter className="px-0 pt-6">
-            <div className="flex w-full justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleSheetOpenChange(false)}
-                disabled={isPending}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={isPending || isProcessingPhoto}>
-                {isPending
-                  ? 'Guardando...'
-                  : isEditing
-                    ? 'Guardar cambios'
-                    : 'Crear contacto'}
-              </Button>
-            </div>
-          </SheetFooter>
+          <ResponsiveModalFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleSheetOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isPending || isProcessingPhoto}>
+              {isPending
+                ? 'Guardando...'
+                : isEditing
+                  ? 'Guardar cambios'
+                  : 'Crear contacto'}
+            </Button>
+          </ResponsiveModalFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </ResponsiveModalContent>
+    </ResponsiveModal>
   )
 }

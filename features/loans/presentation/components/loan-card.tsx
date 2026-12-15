@@ -226,10 +226,10 @@ export function LoanCard({
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <CardTitle className="truncate text-base">
+                <CardTitle className="truncate text-lg font-semibold md:text-base md:font-medium">
                   {loan.contact.name}
                 </CardTitle>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                <p className="mt-0.5 truncate text-sm text-muted-foreground md:text-xs">
                   {INTEREST_MODEL_LABELS[loan.interestModel]}
                 </p>
               </div>
@@ -317,7 +317,7 @@ export function LoanCard({
             </CardAction>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-3 pt-2">
+          <CardContent className="flex flex-col gap-3.5 pt-2 md:gap-3">
             {/* Status & intermediary badges */}
             <div className="flex flex-wrap gap-1.5">
               {renderStatusBadge()}
@@ -343,20 +343,20 @@ export function LoanCard({
             </div>
 
             {/* Balances & progress bar (or open-ended interest breakdown) */}
-            <div className="flex flex-col gap-2 rounded-xl border bg-muted/20 p-3">
+            <div className="flex flex-col gap-2.5 rounded-xl border bg-muted/20 p-4 sm:p-5 md:gap-2 md:p-3">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground md:text-xs">
                   {openEndedBreakdown
                     ? 'Saldo pendiente total'
                     : 'Saldo pendiente'}
                 </span>
-                <span className="text-lg font-semibold tabular-nums">
+                <span className="text-2xl font-bold tabular-nums md:text-lg md:font-semibold">
                   {formatCurrency(loan.totals.remainingTotal)}
                 </span>
               </div>
 
               {openEndedBreakdown ? (
-                <dl className="grid grid-cols-1 gap-1.5 border-t border-border/60 pt-2 text-xs">
+                <dl className="grid grid-cols-1 gap-2 border-t border-border/60 pt-2.5 text-sm md:gap-1.5 md:pt-2 md:text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-muted-foreground">Capital vivo</dt>
                     <dd className="font-medium text-foreground tabular-nums">
@@ -406,7 +406,7 @@ export function LoanCard({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm text-muted-foreground tabular-nums md:text-[11px]">
                     <span>
                       Recuperado: {formatCurrency(loan.totals.totalPaid)} (
                       {loan.totals.progressPercent}%)
@@ -422,14 +422,14 @@ export function LoanCard({
               (loan.interestModel === 'OPEN_ENDED' ? (
                 openEndedWithInterest ? (
                   <div
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs ${
+                    className={`flex items-center justify-between rounded-lg border px-3.5 py-3 text-sm md:px-3 md:py-2 md:text-xs ${
                       loan.isOverdue
                         ? 'border-red-500/30 bg-red-500/5 dark:bg-red-950/35'
                         : 'border-amber-500/25 bg-amber-500/5 dark:bg-amber-950/30'
                     }`}
                   >
                     <div className="flex flex-col">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground md:text-[11px]">
                         {loan.isOverdue
                           ? `Interés mensual (${loan.interestRate}%) vencido`
                           : `Próximo interés (${loan.interestRate}% / mes)`}
@@ -441,7 +441,7 @@ export function LoanCard({
                       </span>
                     </div>
                     <span
-                      className={`font-semibold tabular-nums ${
+                      className={`text-base font-semibold tabular-nums md:text-xs ${
                         loan.isOverdue ? 'text-destructive' : ''
                       }`}
                     >
@@ -449,9 +449,9 @@ export function LoanCard({
                     </span>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-xs dark:bg-sky-950/30">
+                  <div className="flex items-center justify-between rounded-lg border border-sky-500/20 bg-sky-500/5 px-3.5 py-3 text-sm md:px-3 md:py-2 md:text-xs dark:bg-sky-950/30">
                     <span className="flex items-center gap-1.5 font-medium text-sky-700 dark:text-sky-300">
-                      <InfinityIcon className="size-3.5" />
+                      <InfinityIcon className="size-4 md:size-3.5" />
                       Sin plazo fijo · 0% interés
                     </span>
                     <span className="text-muted-foreground">
@@ -463,14 +463,14 @@ export function LoanCard({
               ) : (
                 loan.nextInstallment && (
                   <div
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs ${
+                    className={`flex items-center justify-between rounded-lg border px-3.5 py-3 text-sm md:px-3 md:py-2 md:text-xs ${
                       loan.isOverdue
                         ? 'border-destructive/30 bg-destructive/5'
                         : 'bg-muted/30'
                     }`}
                   >
                     <div className="flex flex-col">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground md:text-[11px]">
                         {loan.isOverdue
                           ? `Cuota #${loan.nextInstallment.installmentNumber} vencida`
                           : `Próxima cuota #${loan.nextInstallment.installmentNumber}`}
@@ -480,7 +480,7 @@ export function LoanCard({
                       </span>
                     </div>
                     <span
-                      className={`font-semibold tabular-nums ${
+                      className={`text-base font-semibold tabular-nums md:text-xs ${
                         loan.isOverdue ? 'text-destructive' : ''
                       }`}
                     >

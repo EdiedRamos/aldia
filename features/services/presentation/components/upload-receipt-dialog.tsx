@@ -21,13 +21,14 @@ import {
   FieldLabel,
 } from '@/components/ui/field'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalFooter,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import { formatPeriodLabel, generatePeriodRange } from '@/core/domain/period'
 import type { EnrichedService } from '@/features/services/application/get-services-board.use-case'
 import { MAX_RECEIPT_SIZE_BYTES } from '@/features/services/domain/receipt.policy'
@@ -190,135 +191,134 @@ export function UploadReceiptDialog({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={handleSheetOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto sm:max-w-md"
-        >
-          <SheetHeader>
-            <SheetTitle>Subir recibo — {service.name}</SheetTitle>
-            <SheetDescription>
+      <ResponsiveModal open={open} onOpenChange={handleSheetOpenChange}>
+        <ResponsiveModalContent className="md:max-w-lg">
+          <ResponsiveModalHeader>
+            <ResponsiveModalTitle>
+              Subir recibo — {service.name}
+            </ResponsiveModalTitle>
+            <ResponsiveModalDescription>
               Periodo a registrar:{' '}
               <span className="font-medium text-foreground">
                 {formatPeriodLabel(startPeriod)}
               </span>
-            </SheetDescription>
-          </SheetHeader>
+            </ResponsiveModalDescription>
+          </ResponsiveModalHeader>
 
           <form
             onSubmit={handleRequestSubmit}
-            className="flex flex-1 flex-col px-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="receipt-file-input">
-                  Comprobante de pago (imagen o PDF, máx. 5 MB)
-                </FieldLabel>
-                <ReceiptFileInput
-                  id="receipt-file-input"
-                  file={selectedFile}
-                  previewUrl={previewObjectUrl}
-                  isProcessing={isProcessingFile}
-                  disabled={isPending}
-                  placeholderTitle="Seleccionar foto o PDF del recibo"
-                  onFileChange={handleFileChange}
-                  onRemove={handleRemoveFile}
-                  onOpenFullPreview={() => setPreviewModalOpen(true)}
-                />
-              </Field>
-
-              <Collapsible open={advanceOpen} onOpenChange={setAdvanceOpen}>
-                <CollapsibleTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="w-full justify-between px-2 text-muted-foreground"
-                    />
-                  }
-                >
-                  <span>¿Pagaste varios meses adelantados?</span>
-                  <ChevronDownIcon
-                    className={`size-4 transition-transform ${
-                      advanceOpen ? 'rotate-180' : ''
-                    }`}
+            <ResponsiveModalBody>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="receipt-file-input">
+                    Comprobante de pago (imagen o PDF, máx. 5 MB)
+                  </FieldLabel>
+                  <ReceiptFileInput
+                    id="receipt-file-input"
+                    file={selectedFile}
+                    previewUrl={previewObjectUrl}
+                    isProcessing={isProcessingFile}
+                    disabled={isPending}
+                    placeholderTitle="Seleccionar foto o PDF del recibo"
+                    onFileChange={handleFileChange}
+                    onRemove={handleRemoveFile}
+                    onOpenFullPreview={() => setPreviewModalOpen(true)}
                   />
-                </CollapsibleTrigger>
+                </Field>
 
-                <CollapsibleContent className="pt-3">
-                  <div className="flex flex-col gap-3 rounded-xl border bg-muted/20 p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">
-                        Meses cubiertos
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-xs"
-                          onClick={() => handleStepMonths(-1)}
-                          disabled={monthsCovered <= 1}
-                          aria-label="Disminuir meses"
-                        >
-                          <MinusIcon />
-                        </Button>
-                        <span className="w-8 text-center text-sm font-semibold">
-                          {monthsCovered}
+                <Collapsible open={advanceOpen} onOpenChange={setAdvanceOpen}>
+                  <CollapsibleTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-between px-2 text-muted-foreground"
+                      />
+                    }
+                  >
+                    <span>¿Pagaste varios meses adelantados?</span>
+                    <ChevronDownIcon
+                      className={`size-4 transition-transform ${
+                        advanceOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </CollapsibleTrigger>
+
+                  <CollapsibleContent className="pt-3">
+                    <div className="flex flex-col gap-3 rounded-xl border bg-muted/20 p-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">
+                          Meses cubiertos
                         </span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-xs"
-                          onClick={() => handleStepMonths(1)}
-                          disabled={monthsCovered >= 12}
-                          aria-label="Aumentar meses"
-                        >
-                          <PlusIcon />
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-xs"
+                            onClick={() => handleStepMonths(-1)}
+                            disabled={monthsCovered <= 1}
+                            aria-label="Disminuir meses"
+                          >
+                            <MinusIcon />
+                          </Button>
+                          <span className="w-8 text-center text-sm font-semibold">
+                            {monthsCovered}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-xs"
+                            onClick={() => handleStepMonths(1)}
+                            disabled={monthsCovered >= 12}
+                            aria-label="Aumentar meses"
+                          >
+                            <PlusIcon />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <FieldDescription>
+                        Este comprobante marcará como pagados los siguientes
+                        periodos:
+                      </FieldDescription>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {coveredPeriods.map((period) => (
+                          <Badge key={period} variant="secondary">
+                            {formatPeriodLabel(period)}
+                          </Badge>
+                        ))}
                       </div>
                     </div>
+                  </CollapsibleContent>
+                </Collapsible>
 
-                    <FieldDescription>
-                      Este comprobante marcará como pagados los siguientes
-                      periodos:
-                    </FieldDescription>
+                {errorMessage && <FieldError>{errorMessage}</FieldError>}
+              </FieldGroup>
+            </ResponsiveModalBody>
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {coveredPeriods.map((period) => (
-                        <Badge key={period} variant="secondary">
-                          {formatPeriodLabel(period)}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
-
-              {errorMessage && <FieldError>{errorMessage}</FieldError>}
-            </FieldGroup>
-
-            <SheetFooter className="px-0 pt-6">
-              <div className="flex w-full justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleSheetOpenChange(false)}
-                  disabled={isPending || isProcessingFile}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isPending || isProcessingFile || !selectedFile}
-                >
-                  {isPending ? 'Subiendo recibo...' : 'Registrar pago'}
-                </Button>
-              </div>
-            </SheetFooter>
+            <ResponsiveModalFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSheetOpenChange(false)}
+                disabled={isPending || isProcessingFile}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={isPending || isProcessingFile || !selectedFile}
+              >
+                {isPending ? 'Subiendo recibo...' : 'Registrar pago'}
+              </Button>
+            </ResponsiveModalFooter>
           </form>
-        </SheetContent>
-      </Sheet>
+        </ResponsiveModalContent>
+      </ResponsiveModal>
 
       <ReceiptPreviewModal
         open={previewModalOpen}

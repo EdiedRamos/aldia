@@ -22,7 +22,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -148,10 +147,10 @@ export function NotificationsSettingsView({
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 lg:p-6">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold tracking-tight">
+        <h2 className="text-xl font-semibold tracking-tight md:text-lg">
           Centro de notificaciones
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground md:text-sm">
           Configura las alertas push nativas en este dispositivo y revisa los
           recordatorios automáticos activos en tu cuenta.
         </p>
@@ -159,43 +158,41 @@ export function NotificationsSettingsView({
 
       {/* Block 1: Current Device (Web Push) */}
       <Card>
-        <CardHeader className="border-b">
-          <div className="flex items-start gap-3">
-            <div
-              className={cn(
-                'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                status === 'active'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : status === 'blocked'
-                    ? 'bg-destructive/10 text-destructive'
-                    : status === 'demo'
-                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                      : 'bg-muted text-muted-foreground'
-              )}
-            >
-              {status === 'active' ? (
-                <BellRingIcon className="size-5" aria-hidden="true" />
-              ) : status === 'blocked' ||
-                status === 'unsupported' ||
-                status === 'demo' ? (
-                <BellOffIcon className="size-5" aria-hidden="true" />
-              ) : status === 'ios-needs-install' ? (
-                <SmartphoneIcon className="size-5" aria-hidden="true" />
-              ) : (
-                <BellIcon className="size-5" aria-hidden="true" />
-              )}
-            </div>
-            <div className="space-y-1">
-              <CardTitle>Este dispositivo (Web Push)</CardTitle>
-              <CardDescription>
-                Recibe avisos nativos directamente en tu teléfono o computador
-                sin depender de servicios pagos.
-              </CardDescription>
-            </div>
+        <CardHeader className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 border-b sm:grid-cols-[auto_1fr_auto] sm:items-start">
+          <div
+            className={cn(
+              'flex size-10 shrink-0 items-center justify-center rounded-lg',
+              status === 'active'
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : status === 'blocked'
+                  ? 'bg-destructive/10 text-destructive'
+                  : status === 'demo'
+                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                    : 'bg-muted text-muted-foreground'
+            )}
+          >
+            {status === 'active' ? (
+              <BellRingIcon className="size-5" aria-hidden="true" />
+            ) : status === 'blocked' ||
+              status === 'unsupported' ||
+              status === 'demo' ? (
+              <BellOffIcon className="size-5" aria-hidden="true" />
+            ) : status === 'ios-needs-install' ? (
+              <SmartphoneIcon className="size-5" aria-hidden="true" />
+            ) : (
+              <BellIcon className="size-5" aria-hidden="true" />
+            )}
           </div>
-          <CardAction>
+          <div className="col-span-2 row-start-2 min-w-0 space-y-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <CardTitle>Este dispositivo (Web Push)</CardTitle>
+            <CardDescription>
+              Recibe avisos nativos directamente en tu teléfono o computador sin
+              depender de servicios pagos.
+            </CardDescription>
+          </div>
+          <div className="col-start-2 row-start-1 min-w-0 justify-self-end sm:col-start-3 sm:row-start-1">
             <DeviceStatusBadge status={status} />
-          </CardAction>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -208,7 +205,7 @@ export function NotificationsSettingsView({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div
                 role="status"
-                className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-400/20 dark:text-amber-200"
+                className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-950 md:px-3.5 md:py-2.5 md:text-xs dark:border-amber-400/20 dark:text-amber-200"
               >
                 <p className="font-medium">Disponible en cuentas autorizadas</p>
                 <p className="mt-0.5 text-amber-900/80 dark:text-amber-200/80">
@@ -248,7 +245,7 @@ export function NotificationsSettingsView({
           ) : status === 'ios-needs-install' ? (
             <div
               role="status"
-              className="flex items-start gap-3 rounded-lg border bg-muted/40 p-3.5 text-sm"
+              className="flex flex-col items-start gap-2.5 rounded-lg border bg-muted/40 p-4 text-sm sm:flex-row sm:gap-3 md:p-3.5"
             >
               <SmartphoneIcon
                 className="mt-0.5 size-4 shrink-0 text-primary"
@@ -258,7 +255,7 @@ export function NotificationsSettingsView({
                 <p className="font-medium text-foreground">
                   Activa las alertas desde tu pantalla de inicio
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground md:text-xs">
                   En iOS Safari debes instalar{' '}
                   <span className="font-medium text-foreground">aldia</span>{' '}
                   como app web (Compartir → Agregar a inicio) y abrirla desde
@@ -269,7 +266,7 @@ export function NotificationsSettingsView({
           ) : status === 'unsupported' ? (
             <div
               role="status"
-              className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3.5 text-xs text-muted-foreground"
+              className="flex flex-col items-start gap-2.5 rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-3 md:p-3.5 md:text-xs"
             >
               <BellOffIcon className="size-4 shrink-0" aria-hidden="true" />
               <span>
@@ -281,7 +278,7 @@ export function NotificationsSettingsView({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div
                 role="status"
-                className="space-y-1 rounded-lg border border-destructive/25 bg-destructive/5 p-3.5 text-xs"
+                className="space-y-1 rounded-lg border border-destructive/25 bg-destructive/5 p-4 text-sm md:p-3.5 md:text-xs"
               >
                 <p className="font-medium text-destructive">
                   El navegador bloqueó el permiso de notificaciones
@@ -367,29 +364,27 @@ export function NotificationsSettingsView({
 
       {/* Block 2: Scheduled Alerts (Recurring Services) */}
       <Card>
-        <CardHeader className="border-b">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <ReceiptTextIcon className="size-5" aria-hidden="true" />
-            </div>
-            <div className="space-y-1">
-              <CardTitle>Servicios recurrentes</CardTitle>
-              <CardDescription>
-                Recordatorios automáticos para servicios públicos, internet,
-                arriendos y suscripciones activas sin comprobante registrado.
-              </CardDescription>
-            </div>
+        <CardHeader className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 border-b sm:grid-cols-[auto_1fr_auto] sm:items-start">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <ReceiptTextIcon className="size-5" aria-hidden="true" />
           </div>
-          <CardAction>
+          <div className="col-span-2 row-start-2 min-w-0 space-y-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <CardTitle>Servicios recurrentes</CardTitle>
+            <CardDescription>
+              Recordatorios automáticos para servicios públicos, internet,
+              arriendos y suscripciones activas sin comprobante registrado.
+            </CardDescription>
+          </div>
+          <div className="col-start-2 row-start-1 shrink-0 justify-self-end sm:col-start-3 sm:row-start-1">
             <Badge variant={isSubscribed ? 'default' : 'secondary'}>
               {isSubscribed ? 'Activas' : 'Evaluación diaria'}
             </Badge>
-          </CardAction>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/35 px-3.5 py-2.5 text-sm">
-            <div className="flex items-center gap-2.5">
+          <div className="flex flex-col items-start justify-between gap-3 rounded-lg border bg-muted/35 p-4 text-sm sm:flex-row sm:items-center md:px-3.5 md:py-2.5">
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-2.5">
               <ClockIcon
                 className="size-4 shrink-0 text-primary"
                 aria-hidden="true"
@@ -398,7 +393,7 @@ export function NotificationsSettingsView({
                 <p className="font-medium">
                   Evaluación diaria a las 8:00 AM (hora Colombia)
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground md:text-xs">
                   Zona horaria America/Bogota · Solo se envían alertas para
                   servicios activos cuyo periodo actual siga pendiente.
                 </p>
@@ -415,19 +410,21 @@ export function NotificationsSettingsView({
 
           <Separator />
 
-          <div className="space-y-2.5">
+          <div className="space-y-3 md:space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
               <CalendarClockIcon className="size-3.5" aria-hidden="true" />
               <span>Ventanas de aviso programadas</span>
             </div>
-            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-2.5">
               {SERVICE_REMINDER_MILESTONES.map((milestone) => (
                 <li
                   key={milestone.id}
-                  className="rounded-lg border bg-background/60 p-3"
+                  className="rounded-lg border bg-background/60 p-4 sm:p-5 md:p-3"
                 >
-                  <p className="text-sm font-medium">{milestone.label}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="text-base font-medium md:text-sm">
+                    {milestone.label}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground md:mt-0.5 md:text-xs">
                     {milestone.detail}
                   </p>
                 </li>
@@ -439,24 +436,22 @@ export function NotificationsSettingsView({
 
       {/* Block 3: Future Scalability (Loans) */}
       <Card className="border-dashed bg-muted/20">
-        <CardHeader>
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <BanknoteIcon className="size-5" aria-hidden="true" />
-            </div>
-            <div className="space-y-1">
-              <CardTitle className="text-muted-foreground">
-                Recordatorios de cuotas de préstamos
-              </CardTitle>
-              <CardDescription>
-                Alertas automáticas para vencimientos de cuotas programadas y
-                cortes mensuales de intereses en préstamos activos.
-              </CardDescription>
-            </div>
+        <CardHeader className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 sm:grid-cols-[auto_1fr_auto] sm:items-start">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <BanknoteIcon className="size-5" aria-hidden="true" />
           </div>
-          <CardAction>
+          <div className="col-span-2 row-start-2 min-w-0 space-y-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <CardTitle className="text-muted-foreground">
+              Recordatorios de cuotas de préstamos
+            </CardTitle>
+            <CardDescription>
+              Alertas automáticas para vencimientos de cuotas programadas y
+              cortes mensuales de intereses en préstamos activos.
+            </CardDescription>
+          </div>
+          <div className="col-start-2 row-start-1 shrink-0 justify-self-end sm:col-start-3 sm:row-start-1">
             <Badge variant="secondary">Próximamente</Badge>
-          </CardAction>
+          </div>
         </CardHeader>
       </Card>
     </div>

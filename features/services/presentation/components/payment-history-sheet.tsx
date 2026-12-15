@@ -23,12 +23,13 @@ import {
 import { FieldError } from '@/components/ui/field'
 import { Label } from '@/components/ui/label'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import { formatPeriodLabel } from '@/core/domain/period'
 import type { EnrichedService } from '@/features/services/application/get-services-board.use-case'
 import {
@@ -194,20 +195,19 @@ export function PaymentHistorySheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto sm:max-w-md"
-        >
-          <SheetHeader>
-            <SheetTitle>Historial de recibos — {service.name}</SheetTitle>
-            <SheetDescription>
+      <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+        <ResponsiveModalContent desktopVariant="sheet" className="md:max-w-md">
+          <ResponsiveModalHeader>
+            <ResponsiveModalTitle>
+              Historial de recibos — {service.name}
+            </ResponsiveModalTitle>
+            <ResponsiveModalDescription>
               Comprobantes registrados ordenados del periodo más reciente al más
               antiguo.
-            </SheetDescription>
-          </SheetHeader>
+            </ResponsiveModalDescription>
+          </ResponsiveModalHeader>
 
-          <div className="flex flex-1 flex-col gap-3 px-4 pb-6">
+          <ResponsiveModalBody className="flex flex-col gap-3.5 pb-6 md:gap-3">
             {service.payments.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center text-muted-foreground">
                 <p className="text-sm font-medium">
@@ -228,7 +228,7 @@ export function PaymentHistorySheet({
                 return (
                   <div
                     key={payment.id}
-                    className={`flex flex-col gap-2 rounded-xl border p-3 ${
+                    className={`flex flex-col gap-2.5 rounded-xl border p-4 md:gap-2 md:p-3 ${
                       isVoided
                         ? 'border-dashed bg-muted/30 opacity-80'
                         : 'bg-card'
@@ -258,7 +258,7 @@ export function PaymentHistorySheet({
                         <div className="flex flex-col overflow-hidden">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`truncate text-sm font-medium ${
+                              className={`truncate text-base font-medium md:text-sm ${
                                 isVoided
                                   ? 'text-muted-foreground line-through'
                                   : ''
@@ -279,7 +279,7 @@ export function PaymentHistorySheet({
                             )}
                           </div>
                           <span
-                            className={`text-xs text-muted-foreground ${
+                            className={`text-sm text-muted-foreground md:text-xs ${
                               isVoided ? 'line-through' : ''
                             }`}
                           >
@@ -289,16 +289,16 @@ export function PaymentHistorySheet({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-2 md:gap-1.5">
                       {Boolean(payment.receiptPath || payment.receiptUrl) && (
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-7 text-xs"
+                          className="text-sm md:h-7 md:text-xs"
                           onClick={() => handleOpenPreview(payment)}
                         >
-                          <EyeIcon className="size-3.5" />
+                          <EyeIcon className="size-4 md:size-3.5" />
                           <span>Ver comprobante</span>
                         </Button>
                       )}
@@ -308,17 +308,17 @@ export function PaymentHistorySheet({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 text-xs text-muted-foreground hover:text-destructive"
+                          className="text-sm text-muted-foreground hover:text-destructive md:h-7 md:text-xs"
                           onClick={() => openVoidDialog(payment)}
                         >
-                          <BanIcon className="size-3" />
+                          <BanIcon className="size-3.5 md:size-3" />
                           <span>Anular pago</span>
                         </Button>
                       )}
                     </div>
 
                     {isVoided && payment.voidReason && (
-                      <div className="rounded-md border border-destructive/20 bg-destructive/5 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                      <div className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-muted-foreground md:px-2.5 md:py-1.5 md:text-[11px]">
                         <span className="font-medium text-foreground">
                           Motivo de anulación:{' '}
                         </span>
@@ -334,9 +334,9 @@ export function PaymentHistorySheet({
                 )
               })
             )}
-          </div>
-        </SheetContent>
-      </Sheet>
+          </ResponsiveModalBody>
+        </ResponsiveModalContent>
+      </ResponsiveModal>
 
       <ReceiptPreviewModal
         open={previewOpen}
@@ -370,7 +370,7 @@ export function PaymentHistorySheet({
           }
         }}
       >
-        <DialogContent className="sm:max-w-md" showCloseButton={!isVoiding}>
+        <DialogContent className="md:max-w-md" showCloseButton={!isVoiding}>
           <DialogHeader>
             <DialogTitle>Anular pago</DialogTitle>
             <DialogDescription className="pt-1 text-sm">

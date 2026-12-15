@@ -95,18 +95,20 @@ export function ContactCard({ contact, onEdit }: ContactCardProps) {
               </Avatar>
 
               <div className="min-w-0 flex-1">
-                <CardTitle className="truncate">{contact.name}</CardTitle>
+                <CardTitle className="truncate text-lg font-semibold md:text-base md:font-medium">
+                  {contact.name}
+                </CardTitle>
                 {contact.phone ? (
-                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <PhoneIcon className="size-3 shrink-0" />
+                  <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground md:text-xs">
+                    <PhoneIcon className="size-3.5 shrink-0 md:size-3" />
                     <span className="truncate">
                       {formatPhoneDisplay(contact.phone)}
                     </span>
                   </p>
                 ) : (
                   contact.guarantor?.phone && (
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <PhoneIcon className="size-3 shrink-0" />
+                    <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground md:text-xs">
+                      <PhoneIcon className="size-3.5 shrink-0 md:size-3" />
                       <span className="truncate">
                         {formatPhoneDisplay(contact.guarantor.phone)}
                       </span>
@@ -154,7 +156,7 @@ export function ContactCard({ contact, onEdit }: ContactCardProps) {
             </CardAction>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-2.5 pt-2">
+          <CardContent className="flex flex-col gap-3.5 pt-2 md:gap-2.5">
             {(isViaGuarantorOnly ||
               contact.guarantor ||
               contact.referredCount > 0) && (
@@ -193,7 +195,7 @@ export function ContactCard({ contact, onEdit }: ContactCardProps) {
             )}
 
             {contact.notes && (
-              <p className="line-clamp-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              <p className="line-clamp-3 rounded-lg bg-muted/50 px-3.5 py-2.5 text-sm text-muted-foreground md:px-3 md:py-2 md:text-xs">
                 {contact.notes}
               </p>
             )}

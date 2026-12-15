@@ -13,13 +13,14 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalFooter,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import { getCurrentPeriod } from '@/core/domain/period'
 import type { EnrichedService } from '@/features/services/application/get-services-board.use-case'
 import {
@@ -111,144 +112,141 @@ export function ServiceFormDialog({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full max-w-full overflow-x-hidden overflow-y-auto sm:max-w-lg"
-      >
-        <SheetHeader>
-          <SheetTitle>
+    <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+      <ResponsiveModalContent className="md:max-w-lg">
+        <ResponsiveModalHeader>
+          <ResponsiveModalTitle>
             {isEditing ? 'Editar servicio' : 'Nuevo servicio'}
-          </SheetTitle>
-          <SheetDescription>
+          </ResponsiveModalTitle>
+          <ResponsiveModalDescription>
             {isEditing
               ? 'Actualiza los datos de facturación y referencia del servicio.'
               : 'Registra un servicio o arriendo recurrente para controlar sus pagos.'}
-          </SheetDescription>
-        </SheetHeader>
+          </ResponsiveModalDescription>
+        </ResponsiveModalHeader>
 
         <form
           onSubmit={handleSubmit}
-          className="flex flex-1 flex-col overflow-x-hidden px-4"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <FieldGroup>
-            <Field className="min-w-0">
-              <FieldLabel htmlFor="service-name">
-                Nombre del servicio
-              </FieldLabel>
-              <Input
-                id="service-name"
-                name="name"
-                placeholder="Ej. Energía EPM, Internet, Arriendo"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                className="w-full"
-                required
-              />
-            </Field>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ResponsiveModalBody>
+            <FieldGroup>
               <Field className="min-w-0">
-                <FieldLabel htmlFor="service-billing-day">
-                  Día límite de pago
+                <FieldLabel htmlFor="service-name">
+                  Nombre del servicio
                 </FieldLabel>
                 <Input
-                  id="service-billing-day"
-                  name="billingDay"
-                  type="number"
-                  min={1}
-                  max={31}
-                  value={billingDay}
-                  onChange={(event) => setBillingDay(event.target.value)}
+                  id="service-name"
+                  name="name"
+                  placeholder="Ej. Energía EPM, Internet, Arriendo"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
                   className="w-full"
                   required
                 />
               </Field>
 
-              <Field className="min-w-0">
-                <FieldLabel htmlFor="service-start-period">
-                  Mes inicial
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field className="min-w-0">
+                  <FieldLabel htmlFor="service-billing-day">
+                    Día límite de pago
+                  </FieldLabel>
+                  <Input
+                    id="service-billing-day"
+                    name="billingDay"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={billingDay}
+                    onChange={(event) => setBillingDay(event.target.value)}
+                    className="w-full"
+                    required
+                  />
+                </Field>
+
+                <Field className="min-w-0">
+                  <FieldLabel htmlFor="service-start-period">
+                    Mes inicial
+                  </FieldLabel>
+                  <Input
+                    id="service-start-period"
+                    name="startPeriod"
+                    type="month"
+                    value={startPeriod}
+                    onChange={(event) => setStartPeriod(event.target.value)}
+                    className="w-full min-w-0 max-w-full"
+                    required
+                  />
+                </Field>
+              </div>
+
+              <Field>
+                <FieldLabel htmlFor="service-payment-url">
+                  Enlace de pago (opcional)
                 </FieldLabel>
                 <Input
-                  id="service-start-period"
-                  name="startPeriod"
-                  type="month"
-                  value={startPeriod}
-                  onChange={(event) => setStartPeriod(event.target.value)}
-                  className="w-full min-w-0 max-w-full"
-                  required
+                  id="service-payment-url"
+                  name="paymentUrl"
+                  type="url"
+                  placeholder="https://portal.pagos.com"
+                  value={paymentUrl}
+                  onChange={(event) => setPaymentUrl(event.target.value)}
                 />
               </Field>
-            </div>
 
-            <Field>
-              <FieldLabel htmlFor="service-payment-url">
-                Enlace de pago (opcional)
-              </FieldLabel>
-              <Input
-                id="service-payment-url"
-                name="paymentUrl"
-                type="url"
-                placeholder="https://portal.pagos.com"
-                value={paymentUrl}
-                onChange={(event) => setPaymentUrl(event.target.value)}
-              />
-            </Field>
+              <Field>
+                <FieldLabel htmlFor="service-reference-code">
+                  Código o referencia de pago (opcional)
+                </FieldLabel>
+                <Input
+                  ref={referenceInputRef}
+                  id="service-reference-code"
+                  name="referenceCode"
+                  placeholder="Ej. {YY}{MM}987654 o convenio fijo"
+                  value={referenceCode}
+                  onChange={(event) => setReferenceCode(event.target.value)}
+                />
+                <FieldDescription>
+                  Inserta variables dinámicas que se actualizan cada mes:
+                </FieldDescription>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {REFERENCE_TOKENS.map((token) => (
+                    <Button
+                      key={token}
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => handleInsertToken(token)}
+                    >
+                      {token}
+                    </Button>
+                  ))}
+                </div>
+              </Field>
 
-            <Field>
-              <FieldLabel htmlFor="service-reference-code">
-                Código o referencia de pago (opcional)
-              </FieldLabel>
-              <Input
-                ref={referenceInputRef}
-                id="service-reference-code"
-                name="referenceCode"
-                placeholder="Ej. {YY}{MM}987654 o convenio fijo"
-                value={referenceCode}
-                onChange={(event) => setReferenceCode(event.target.value)}
-              />
-              <FieldDescription>
-                Inserta variables dinámicas que se actualizan cada mes:
-              </FieldDescription>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {REFERENCE_TOKENS.map((token) => (
-                  <Button
-                    key={token}
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => handleInsertToken(token)}
-                  >
-                    {token}
-                  </Button>
-                ))}
-              </div>
-            </Field>
+              {errorMessage && <FieldError>{errorMessage}</FieldError>}
+            </FieldGroup>
+          </ResponsiveModalBody>
 
-            {errorMessage && <FieldError>{errorMessage}</FieldError>}
-          </FieldGroup>
-
-          <SheetFooter className="px-0 pt-6">
-            <div className="flex w-full justify-start gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={isPending}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending
-                  ? 'Guardando...'
-                  : isEditing
-                    ? 'Guardar cambios'
-                    : 'Crear servicio'}
-              </Button>
-            </div>
-          </SheetFooter>
+          <ResponsiveModalFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending
+                ? 'Guardando...'
+                : isEditing
+                  ? 'Guardar cambios'
+                  : 'Crear servicio'}
+            </Button>
+          </ResponsiveModalFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </ResponsiveModalContent>
+    </ResponsiveModal>
   )
 }

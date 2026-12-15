@@ -14,13 +14,14 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  ResponsiveModal,
+  ResponsiveModalBody,
+  ResponsiveModalContent,
+  ResponsiveModalDescription,
+  ResponsiveModalFooter,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from '@/shared/ui/responsive-modal'
 import type { EnrichedLoan } from '@/features/loans/application/get-loans-board.use-case'
 import {
   formatCurrency,
@@ -217,174 +218,179 @@ export function LoanPaymentSheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={handleSheetOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto sm:max-w-md"
-        >
-          <SheetHeader>
-            <SheetTitle>Registrar abono — {loan.contact.name}</SheetTitle>
-            <SheetDescription>
+      <ResponsiveModal open={open} onOpenChange={handleSheetOpenChange}>
+        <ResponsiveModalContent className="md:max-w-lg">
+          <ResponsiveModalHeader>
+            <ResponsiveModalTitle>
+              Registrar abono — {loan.contact.name}
+            </ResponsiveModalTitle>
+            <ResponsiveModalDescription>
               Saldo pendiente total:{' '}
               <span className="font-semibold text-foreground">
                 {formatCurrency(loan.totals.remainingTotal)}
               </span>
-            </SheetDescription>
-          </SheetHeader>
+            </ResponsiveModalDescription>
+          </ResponsiveModalHeader>
 
-          <form onSubmit={handleSubmit} className="flex flex-1 flex-col px-4">
-            <FieldGroup>
-              <div className="rounded-xl border bg-muted/30 p-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    Capital pendiente
-                  </span>
-                  <span className="font-medium tabular-nums">
-                    {formatCurrency(loan.totals.remainingPrincipal)}
-                  </span>
-                </div>
-                {loan.totals.remainingInterest > 0 && (
-                  <div className="mt-1 flex items-center justify-between">
+          <form
+            onSubmit={handleSubmit}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <ResponsiveModalBody>
+              <FieldGroup>
+                <div className="rounded-xl border bg-muted/30 p-4 text-sm md:p-3 md:text-xs">
+                  <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">
-                      Interés pendiente
+                      Capital pendiente
                     </span>
                     <span className="font-medium tabular-nums">
-                      {formatCurrency(loan.totals.remainingInterest)}
+                      {formatCurrency(loan.totals.remainingPrincipal)}
                     </span>
                   </div>
-                )}
-                {loan.totals.remainingLateFee > 0 && (
-                  <div className="mt-1 flex items-center justify-between text-destructive">
-                    <span>Mora pendiente</span>
-                    <span className="font-medium tabular-nums">
-                      {formatCurrency(loan.totals.remainingLateFee)}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <Field>
-                <FieldLabel htmlFor="payment-amount">
-                  Monto recibido (COP)
-                </FieldLabel>
-                <Input
-                  id="payment-amount"
-                  type="number"
-                  min="1"
-                  step="any"
-                  value={amountInput}
-                  onChange={(event) => setAmountInput(event.target.value)}
-                  required
-                />
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {nextInstallmentRemaining !== null &&
-                    nextInstallmentRemaining > 0 && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={() =>
-                          setAmountInput(String(nextInstallmentRemaining))
-                        }
-                      >
-                        Cuota #{loan.nextInstallment?.installmentNumber} (
-                        {formatCurrency(nextInstallmentRemaining)})
-                      </Button>
-                    )}
-                  {openEndedCycleInterest !== null &&
-                    openEndedCycleInterest > 0 && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={() =>
-                          setAmountInput(String(openEndedCycleInterest))
-                        }
-                      >
-                        Solo interés del mes (
-                        {formatCurrency(openEndedCycleInterest)})
-                      </Button>
-                    )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={() =>
-                      setAmountInput(String(loan.totals.remainingTotal))
-                    }
-                  >
-                    Saldar total ({formatCurrency(loan.totals.remainingTotal)})
-                  </Button>
+                  {loan.totals.remainingInterest > 0 && (
+                    <div className="mt-1 flex items-center justify-between">
+                      <span className="text-muted-foreground">
+                        Interés pendiente
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        {formatCurrency(loan.totals.remainingInterest)}
+                      </span>
+                    </div>
+                  )}
+                  {loan.totals.remainingLateFee > 0 && (
+                    <div className="mt-1 flex items-center justify-between text-destructive">
+                      <span>Mora pendiente</span>
+                      <span className="font-medium tabular-nums">
+                        {formatCurrency(loan.totals.remainingLateFee)}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              </Field>
 
-              <Field>
-                <FieldLabel htmlFor="payment-date">Fecha del abono</FieldLabel>
-                <Input
-                  id="payment-date"
-                  type="date"
-                  value={paidAt}
-                  onChange={(event) => setPaidAt(event.target.value)}
-                  required
-                />
-              </Field>
+                <Field>
+                  <FieldLabel htmlFor="payment-amount">
+                    Monto recibido (COP)
+                  </FieldLabel>
+                  <Input
+                    id="payment-amount"
+                    type="number"
+                    min="1"
+                    step="any"
+                    value={amountInput}
+                    onChange={(event) => setAmountInput(event.target.value)}
+                    required
+                  />
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {nextInstallmentRemaining !== null &&
+                      nextInstallmentRemaining > 0 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="text-sm md:h-7 md:text-xs"
+                          onClick={() =>
+                            setAmountInput(String(nextInstallmentRemaining))
+                          }
+                        >
+                          Cuota #{loan.nextInstallment?.installmentNumber} (
+                          {formatCurrency(nextInstallmentRemaining)})
+                        </Button>
+                      )}
+                    {openEndedCycleInterest !== null &&
+                      openEndedCycleInterest > 0 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="text-sm md:h-7 md:text-xs"
+                          onClick={() =>
+                            setAmountInput(String(openEndedCycleInterest))
+                          }
+                        >
+                          Solo interés del mes (
+                          {formatCurrency(openEndedCycleInterest)})
+                        </Button>
+                      )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="text-sm md:h-7 md:text-xs"
+                      onClick={() =>
+                        setAmountInput(String(loan.totals.remainingTotal))
+                      }
+                    >
+                      Saldar total ({formatCurrency(loan.totals.remainingTotal)}
+                      )
+                    </Button>
+                  </div>
+                </Field>
 
-              <Field>
-                <FieldLabel htmlFor="payment-receipt">
-                  Comprobante del abono (opcional, imagen o PDF, máx. 5 MB)
-                </FieldLabel>
-                <ReceiptFileInput
-                  id="payment-receipt"
-                  file={selectedFile}
-                  previewUrl={previewObjectUrl}
-                  isProcessing={isProcessingFile}
-                  disabled={isPending}
-                  placeholderTitle="Adjuntar foto o PDF del abono"
-                  onFileChange={handleFileChange}
-                  onRemove={handleRemoveFile}
-                  onOpenFullPreview={() => setPreviewModalOpen(true)}
-                />
-              </Field>
+                <Field>
+                  <FieldLabel htmlFor="payment-date">
+                    Fecha del abono
+                  </FieldLabel>
+                  <Input
+                    id="payment-date"
+                    type="date"
+                    value={paidAt}
+                    onChange={(event) => setPaidAt(event.target.value)}
+                    required
+                  />
+                </Field>
 
-              <Field>
-                <FieldLabel htmlFor="payment-notes">
-                  Notas (opcional)
-                </FieldLabel>
-                <textarea
-                  id="payment-notes"
-                  rows={2}
-                  maxLength={500}
-                  placeholder="Ej. Pagado por Bancolombia, efectivo..."
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
-                />
-              </Field>
+                <Field>
+                  <FieldLabel htmlFor="payment-receipt">
+                    Comprobante del abono (opcional, imagen o PDF, máx. 5 MB)
+                  </FieldLabel>
+                  <ReceiptFileInput
+                    id="payment-receipt"
+                    file={selectedFile}
+                    previewUrl={previewObjectUrl}
+                    isProcessing={isProcessingFile}
+                    disabled={isPending}
+                    placeholderTitle="Adjuntar foto o PDF del abono"
+                    onFileChange={handleFileChange}
+                    onRemove={handleRemoveFile}
+                    onOpenFullPreview={() => setPreviewModalOpen(true)}
+                  />
+                </Field>
 
-              {errorMessage && <FieldError>{errorMessage}</FieldError>}
-            </FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="payment-notes">
+                    Notas (opcional)
+                  </FieldLabel>
+                  <textarea
+                    id="payment-notes"
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Ej. Pagado por Bancolombia, efectivo..."
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    className="w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+                  />
+                </Field>
 
-            <SheetFooter className="px-0 pt-6">
-              <div className="flex w-full justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleSheetOpenChange(false)}
-                  disabled={isPending || isProcessingFile}
-                >
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={isPending || isProcessingFile}>
-                  {isPending ? 'Registrando...' : 'Registrar abono'}
-                </Button>
-              </div>
-            </SheetFooter>
+                {errorMessage && <FieldError>{errorMessage}</FieldError>}
+              </FieldGroup>
+            </ResponsiveModalBody>
+
+            <ResponsiveModalFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSheetOpenChange(false)}
+                disabled={isPending || isProcessingFile}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={isPending || isProcessingFile}>
+                {isPending ? 'Registrando...' : 'Registrar abono'}
+              </Button>
+            </ResponsiveModalFooter>
           </form>
-        </SheetContent>
-      </Sheet>
+        </ResponsiveModalContent>
+      </ResponsiveModal>
 
       <ReceiptPreviewModal
         open={previewModalOpen}

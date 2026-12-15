@@ -159,7 +159,7 @@ export function WhatsAppTemplatesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl overflow-y-auto">
+      <DialogContent className="overflow-y-auto md:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <MessageCircleIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
@@ -214,7 +214,7 @@ export function WhatsAppTemplatesDialog({
                 setErrorMessage(null)
               }}
               placeholder={DEFAULT_WHATSAPP_TEMPLATES.directLoanTemplate}
-              className="w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+              className="w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
             />
 
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3 dark:bg-emerald-950/30">
@@ -289,7 +289,7 @@ export function WhatsAppTemplatesDialog({
                 setErrorMessage(null)
               }}
               placeholder={DEFAULT_WHATSAPP_TEMPLATES.thirdPartyLoanTemplate}
-              className="w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+              className="w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
             />
 
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3 dark:bg-emerald-950/30">
