@@ -81,6 +81,18 @@ describe('NavUser logout confirmation', () => {
 
     await waitFor(() => expect(mocks.logoutAction).toHaveBeenCalledTimes(1))
   })
+
+  it('links the Notificaciones menu item to /notificaciones', async () => {
+    renderNavUser()
+
+    const u = userEvent.setup()
+    await u.click(screen.getByRole('button', { name: /ana maría pérez/i }))
+    const notificationsItem = await screen.findByRole('menuitem', {
+      name: /notificaciones/i,
+    })
+
+    expect(notificationsItem.getAttribute('href')).toBe('/notificaciones')
+  })
 })
 
 describe('NavUser avatar resilience', () => {
