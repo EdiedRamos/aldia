@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import {
   BadgeCheckIcon,
   BellIcon,
@@ -42,7 +43,7 @@ export function NavUser({
     isDemo?: boolean
   }
 }) {
-  const { isMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
 
@@ -114,7 +115,14 @@ export function NavUser({
                   <BadgeCheckIcon />
                   Cuenta
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem
+                  render={<Link href="/notificaciones" />}
+                  onClick={() => {
+                    if (isMobile) {
+                      setOpenMobile(false)
+                    }
+                  }}
+                >
                   <BellIcon />
                   Notificaciones
                 </DropdownMenuItem>

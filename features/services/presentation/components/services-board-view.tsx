@@ -5,7 +5,6 @@ import { PlusIcon, ReceiptTextIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { PushNotificationToggle } from '@/features/notifications/ui/push-notification-toggle'
 import type {
   EnrichedService,
   ServicesBoard,
@@ -17,13 +16,9 @@ import { UploadReceiptDialog } from '@/features/services/presentation/components
 
 interface ServicesBoardViewProps {
   board: ServicesBoard
-  isDemo?: boolean
 }
 
-export function ServicesBoardView({
-  board,
-  isDemo = false,
-}: ServicesBoardViewProps) {
+export function ServicesBoardView({ board }: ServicesBoardViewProps) {
   const [formOpen, setFormOpen] = useState(false)
   const [editingService, setEditingService] = useState<EnrichedService | null>(
     null
@@ -51,8 +46,6 @@ export function ServicesBoardView({
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
-      <PushNotificationToggle isDemo={isDemo} />
-
       <Tabs defaultValue="active" className="w-full">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList>
