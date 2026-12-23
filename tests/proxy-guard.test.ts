@@ -26,8 +26,26 @@ describe('guard', () => {
     }
   })
 
-  it('redirects a protected route without session to /login', async () => {
+  it('allows the public landing page / without session', async () => {
     const response = await guard(request('/'))
+
+    expect(getRedirectUrl(response)).toBeNull()
+  })
+
+  it('redirects / to /dashboard when session exists', async () => {
+    const token = await encryptSession({
+      uid: 'u1',
+      email: 'a@b.com',
+      name: 'Test User',
+    })
+
+    const response = await guard(request('/', token))
+
+    expect(getRedirectUrl(response)).toBe('http://localhost:3000/dashboard')
+  })
+
+  it('redirects a protected route without session to /login', async () => {
+    const response = await guard(request('/dashboard'))
 
     expect(getRedirectUrl(response)).toBe('http://localhost:3000/login')
   })
@@ -39,7 +57,7 @@ describe('guard', () => {
       name: 'Test User',
     })
 
-    const response = await guard(request('/', token))
+    const response = await guard(request('/dashboard', token))
 
     expect(getRedirectUrl(response)).toBeNull()
   })
@@ -50,7 +68,7 @@ describe('guard', () => {
     expect(getRedirectUrl(response)).toBeNull()
   })
 
-  it('redirects /login to / when session exists', async () => {
+  it('redirects /login to /dashboard when session exists', async () => {
     const token = await encryptSession({
       uid: 'u1',
       email: 'a@b.com',
@@ -59,7 +77,7 @@ describe('guard', () => {
 
     const response = await guard(request('/login', token))
 
-    expect(getRedirectUrl(response)).toBe('http://localhost:3000/')
+    expect(getRedirectUrl(response)).toBe('http://localhost:3000/dashboard')
   })
 
   it('allows a public route without session', async () => {

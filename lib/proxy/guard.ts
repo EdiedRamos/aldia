@@ -14,7 +14,7 @@ export async function guard(request: NextRequest) {
 
   if (policy === 'guest-only') {
     response = session
-      ? NextResponse.redirect(new URL('/', request.url))
+      ? NextResponse.redirect(new URL('/dashboard', request.url))
       : NextResponse.next()
   } else if (policy === 'public' || session) {
     response = NextResponse.next()

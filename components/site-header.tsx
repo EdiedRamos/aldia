@@ -30,7 +30,7 @@ export function SiteHeader({ title }: Props) {
           className="mx-2 hidden h-4 data-vertical:self-auto md:block"
         />
         <Link
-          href="/"
+          href="/dashboard"
           aria-label="Ir al inicio de aldia"
           className="mr-1 flex shrink-0 items-center md:hidden"
         >

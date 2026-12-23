@@ -10,7 +10,7 @@ describe('classify', () => {
     ['/privacy/aviso', 'public'],
     ['/terms', 'public'],
     ['/terms/uso', 'public'],
-    ['/', 'protected'],
+    ['/', 'guest-only'],
     ['/nope', 'protected'],
     ['/loginx', 'protected'],
     ['/dashboard', 'protected'],
