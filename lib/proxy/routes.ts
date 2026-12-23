@@ -1,9 +1,12 @@
-const GUEST_ONLY_ROUTES = ['/login']
+const GUEST_ONLY_ROUTES = ['/', '/login']
 const PUBLIC_ROUTES = ['/login', '/privacy', '/terms']
 
 export type RoutePolicy = 'guest-only' | 'public' | 'protected'
 
 function matchesRoute(pathname: string, route: string) {
+  if (route === '/') {
+    return pathname === '/'
+  }
   return pathname === route || pathname.startsWith(`${route}/`)
 }
 

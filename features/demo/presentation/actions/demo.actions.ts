@@ -43,7 +43,7 @@ export async function purgeCurrentDemoDataAction(): Promise<{
 /**
  * Finalizes demo exit on the server: ensures the anonymous Firebase Auth account
  * is removed even if client-side `deleteUser()` hit `auth/requires-recent-login`,
- * clears the session cookie, and redirects to `/login`.
+ * clears the session cookie, and redirects to `/`.
  */
 export async function completeDemoLogoutAction(): Promise<void> {
   const user = await getCurrentUser()
@@ -61,5 +61,5 @@ export async function completeDemoLogoutAction(): Promise<void> {
   await revokeSessionUseCase({
     sessionManager: cookieSessionManager,
   })
-  redirect('/login')
+  redirect('/')
 }

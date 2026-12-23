@@ -141,7 +141,7 @@ describe('Demo UI components', () => {
       expect(mocks.createSessionFromIdToken).toHaveBeenCalledWith(
         'demo-id-token'
       )
-      expect(mocks.push).toHaveBeenCalledWith('/')
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard')
       expect(mocks.refresh).toHaveBeenCalledTimes(1)
     })
   })
