@@ -8,7 +8,7 @@ import { Banknote, Home, ReceiptText, Users } from 'lucide-react'
 const BOTTOM_NAV_ITEMS = [
   {
     label: 'Inicio',
-    href: '/',
+    href: '/dashboard',
     icon: Home,
   },
   {
@@ -39,9 +39,7 @@ export function BottomNav() {
       <ul className="grid h-16 grid-cols-4 items-center px-1.5">
         {BOTTOM_NAV_ITEMS.map((item) => {
           const isActive =
-            item.href === '/'
-              ? pathname === '/'
-              : pathname === item.href || pathname.startsWith(`${item.href}/`)
+            pathname === item.href || pathname.startsWith(`${item.href}/`)
           const Icon = item.icon
 
           return (
