@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => ({
   deleteCurrentUserStorageFiles: vi.fn(),
   push: vi.fn(),
   refresh: vi.fn(),
+  getRedirectResult: vi.fn(),
+  signInWithPopup: vi.fn(),
+  signInWithRedirect: vi.fn(),
+  signOut: vi.fn(),
   signInAnonymously: vi.fn(),
   deleteCurrentAnonymousUser: vi.fn(),
   signOutClient: vi.fn(),
@@ -23,8 +27,10 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('firebase/auth', () => ({
-  signInWithPopup: vi.fn(),
-  signOut: vi.fn(),
+  getRedirectResult: mocks.getRedirectResult,
+  signInWithPopup: mocks.signInWithPopup,
+  signInWithRedirect: mocks.signInWithRedirect,
+  signOut: mocks.signOut,
 }))
 
 vi.mock('@/lib/firebase', () => ({
@@ -67,6 +73,8 @@ afterEach(() => {
 describe('Demo UI components', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    window.sessionStorage.clear()
+    mocks.getRedirectResult.mockResolvedValue(null)
     mocks.purgeCurrentDemoDataAction.mockResolvedValue({
       ok: true,
       deletedDocuments: 16,
