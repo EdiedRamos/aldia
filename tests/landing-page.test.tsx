@@ -6,7 +6,9 @@ import userEvent from '@testing-library/user-event'
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   refresh: vi.fn(),
+  getRedirectResult: vi.fn(),
   signInWithPopup: vi.fn(),
+  signInWithRedirect: vi.fn(),
   signOut: vi.fn(),
   signInAnonymously: vi.fn(),
   deleteCurrentAnonymousUser: vi.fn(),
@@ -30,7 +32,9 @@ vi.mock('next-themes', () => ({
 }))
 
 vi.mock('firebase/auth', () => ({
+  getRedirectResult: mocks.getRedirectResult,
   signInWithPopup: mocks.signInWithPopup,
+  signInWithRedirect: mocks.signInWithRedirect,
   signOut: mocks.signOut,
 }))
 
@@ -60,6 +64,8 @@ afterEach(() => {
 describe('LandingPageView', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    window.sessionStorage.clear()
+    mocks.getRedirectResult.mockResolvedValue(null)
     mocks.signInAnonymously.mockResolvedValue({
       uid: 'anon-demo-landing',
       idToken: 'landing-demo-token',
@@ -70,6 +76,7 @@ describe('LandingPageView', () => {
         getIdToken: vi.fn().mockResolvedValue('google-id-token'),
       },
     })
+    mocks.signInWithRedirect.mockResolvedValue(undefined)
     mocks.signOut.mockResolvedValue(undefined)
     vi.stubGlobal(
       'fetch',
@@ -164,6 +171,44 @@ describe('LandingPageView', () => {
       )
       expect(mocks.signOut).toHaveBeenCalledTimes(1)
       expect(mocks.push).not.toHaveBeenCalled()
+    })
+  })
+
+  it('automatically falls back to signInWithRedirect when signInWithPopup throws auth/popup-blocked', async () => {
+    mocks.signInWithPopup.mockRejectedValue({ code: 'auth/popup-blocked' })
+
+    const user = userEvent.setup()
+    render(<LandingPageView />)
+
+    await user.click(screen.getByRole('button', { name: /^iniciar sesión$/i }))
+
+    await waitFor(() => {
+      expect(mocks.signInWithPopup).toHaveBeenCalledTimes(1)
+      expect(mocks.signInWithRedirect).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+
+  it('completes Google sign-in from getRedirectResult on mount', async () => {
+    mocks.getRedirectResult.mockResolvedValue({
+      user: {
+        getIdToken: vi.fn().mockResolvedValue('redirect-google-token'),
+      },
+    })
+
+    render(<LandingPageView />)
+
+    await waitFor(() => {
+      expect(mocks.getRedirectResult).toHaveBeenCalledTimes(1)
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/auth/session',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ idToken: 'redirect-google-token' }),
+        })
+      )
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard')
+      expect(mocks.refresh).toHaveBeenCalledTimes(1)
     })
   })
 })
