@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 
 import { SiteHeader } from '@/components/site-header'
 import { Skeleton } from '@/components/ui/skeleton'
-import { contactsContainer } from '@/features/contacts/infrastructure/contacts.container'
 import { loansContainer } from '@/features/loans/infrastructure/loans.container'
 import { LoansBoardView } from '@/features/loans/presentation/components/loans-board-view'
 import { getCurrentUser } from '@/lib/auth'
@@ -15,19 +14,12 @@ async function LoansBoardLoader() {
     redirect('/login')
   }
 
-  const [board, contacts, whatsAppTemplates] = await Promise.all([
+  const [board, whatsAppTemplates] = await Promise.all([
     loansContainer.getLoansBoard(user.uid),
-    contactsContainer.getContacts(user.uid),
     loansContainer.getWhatsAppTemplates(user.uid),
   ])
 
-  return (
-    <LoansBoardView
-      board={board}
-      contacts={contacts}
-      whatsAppTemplates={whatsAppTemplates}
-    />
-  )
+  return <LoansBoardView board={board} whatsAppTemplates={whatsAppTemplates} />
 }
 
 function LoansBoardSkeleton() {

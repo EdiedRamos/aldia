@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { ZodError } from 'zod'
 
 import { ReceiptPolicyError } from '@/features/services/domain/receipt.policy'
@@ -12,6 +12,7 @@ import type {
 } from '@/features/services/domain/service.schemas'
 import { servicesContainer } from '@/features/services/infrastructure/services.container'
 import { getCurrentUser } from '@/lib/auth'
+import { servicePaymentsTag, servicesTag } from '@/shared/cache/cache-tags'
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
 export type ReceiptPreviewActionResult =
@@ -91,6 +92,7 @@ export async function createServiceAction(
 
     await servicesContainer.createService(user.uid, payload)
 
+    updateTag(servicesTag(user.uid))
     revalidatePath('/servicios')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -113,6 +115,7 @@ export async function updateServiceAction(
 
     await servicesContainer.updateService(serviceId, user.uid, payload)
 
+    updateTag(servicesTag(user.uid))
     revalidatePath('/servicios')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -133,6 +136,7 @@ export async function archiveServiceAction(
 
     await servicesContainer.archiveService(serviceId, user.uid)
 
+    updateTag(servicesTag(user.uid))
     revalidatePath('/servicios')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -177,6 +181,7 @@ export async function registerPaymentAction(
       fileName: fileEntry.name,
     })
 
+    updateTag(servicePaymentsTag(user.uid))
     revalidatePath('/servicios')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -229,6 +234,8 @@ export async function voidServicePaymentAction(
       reason: input.reason,
     })
 
+    updateTag(servicesTag(user.uid))
+    updateTag(servicePaymentsTag(user.uid))
     revalidatePath('/servicios')
     revalidatePath('/dashboard')
     return { ok: true }

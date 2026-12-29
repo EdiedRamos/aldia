@@ -2,6 +2,7 @@ import type { NotificationLogRepository } from '@/features/notifications/domain/
 import {
   NotificationDomainError,
   type PushNotificationPayload,
+  type PushSubscriptionRecord,
 } from '@/features/notifications/domain/push-subscription.entity'
 import type {
   PushSubscriptionRepository,
@@ -32,9 +33,9 @@ export interface SendDueServicePushRemindersResult {
 
 /**
  * Orchestrates the daily Web Push reminder batch for due and overdue active services:
- * 1. Discovers all users with at least one active push subscription.
- * 2. Evaluates each user's active services against the current date in `America/Bogota`.
- * 3. Skips already-logged alerts via deterministic idempotency keys in `NotificationLogRepository`.
+ * 1. Discovers all users with at least one active push subscription and groups them in memory.
+ * 2. Loads only each user's active services and evaluates them against the current date in `America/Bogota`.
+ * 3. Checks already-logged alerts in parallel via deterministic idempotency keys in `NotificationLogRepository`.
  * 4. Fans out each alert to all subscribed devices, purges expired (`404`/`410`) devices,
  *    and records the idempotency log once at least one device receives the notification.
  */
@@ -44,23 +45,29 @@ export async function sendDueServicePushRemindersUseCase(
   const referenceDate = deps.now ? deps.now() : new Date()
   const allSubscriptions = await deps.pushSubscriptionRepository.listAll()
 
-  const userIds = Array.from(
-    new Set(
-      allSubscriptions
-        .map((subscription) => subscription.userId.trim())
-        .filter((uid) => uid.length > 0)
-    )
-  )
+  const subscriptionsByUserId = new Map<string, PushSubscriptionRecord[]>()
+  for (const subscription of allSubscriptions) {
+    const uid = subscription.userId.trim()
+    if (!uid) {
+      continue
+    }
+    const existing = subscriptionsByUserId.get(uid)
+    if (existing) {
+      existing.push(subscription)
+    } else {
+      subscriptionsByUserId.set(uid, [subscription])
+    }
+  }
 
   let usersProcessed = 0
   let alertsSent = 0
   let expiredCleaned = 0
   let errors = 0
 
-  for (const userId of userIds) {
+  for (const [userId, initialSubscriptions] of subscriptionsByUserId) {
     try {
       const [services, payments] = await Promise.all([
-        deps.serviceRepository.findByUserId(userId),
+        deps.serviceRepository.findActiveByUserId(userId),
         deps.serviceRepository.findPaymentsByUserId(userId),
       ])
 
@@ -70,7 +77,7 @@ export async function sendDueServicePushRemindersUseCase(
 
       usersProcessed += 1
 
-      for (const service of activeServices) {
+      const candidates = activeServices.flatMap((service) => {
         const evaluation = evaluateServiceReminder(
           service,
           referenceDate,
@@ -78,7 +85,7 @@ export async function sendDueServicePushRemindersUseCase(
         )
 
         if (!evaluation) {
-          continue
+          return []
         }
 
         const logId = buildServiceWebPushLogId({
@@ -88,20 +95,53 @@ export async function sendDueServicePushRemindersUseCase(
           triggerType: evaluation.triggerType,
         })
 
+        return [{ service, evaluation, logId }]
+      })
+
+      if (candidates.length === 0) {
+        continue
+      }
+
+      const idempotencyChecks = await Promise.all(
+        candidates.map(async (candidate) => {
+          try {
+            const alreadySent = await deps.notificationLogRepository.existsById(
+              candidate.logId
+            )
+            return { candidate, alreadySent }
+          } catch (checkError) {
+            if (
+              checkError instanceof NotificationDomainError &&
+              checkError.code === 'PUSH_NOT_CONFIGURED'
+            ) {
+              throw checkError
+            }
+
+            errors += 1
+            console.error(
+              '[SendDueServicePushRemindersUseCase] Failed to check notification log:',
+              {
+                userId,
+                serviceId: candidate.service.id,
+                logId: candidate.logId,
+                error: checkError,
+              }
+            )
+            return { candidate, alreadySent: true }
+          }
+        })
+      )
+
+      let userSubscriptions = [...initialSubscriptions]
+
+      for (const { candidate, alreadySent } of idempotencyChecks) {
+        if (alreadySent || userSubscriptions.length === 0) {
+          continue
+        }
+
+        const { service, evaluation, logId } = candidate
+
         try {
-          const alreadySent =
-            await deps.notificationLogRepository.existsById(logId)
-          if (alreadySent) {
-            continue
-          }
-
-          const userSubscriptions =
-            await deps.pushSubscriptionRepository.listByUserId(userId)
-
-          if (userSubscriptions.length === 0) {
-            continue
-          }
-
           const payload: PushNotificationPayload = {
             title: evaluation.title,
             body: evaluation.body,
@@ -110,6 +150,7 @@ export async function sendDueServicePushRemindersUseCase(
           }
 
           let deliveredCount = 0
+          const expiredSubscriptionIds = new Set<string>()
 
           for (const subscription of userSubscriptions) {
             try {
@@ -124,6 +165,7 @@ export async function sendDueServicePushRemindersUseCase(
               if (result.ok) {
                 deliveredCount += 1
               } else if (result.expired) {
+                expiredSubscriptionIds.add(subscription.id)
                 try {
                   await deps.pushSubscriptionRepository.deleteById(
                     subscription.id
@@ -168,6 +210,12 @@ export async function sendDueServicePushRemindersUseCase(
                 }
               )
             }
+          }
+
+          if (expiredSubscriptionIds.size > 0) {
+            userSubscriptions = userSubscriptions.filter(
+              (sub) => !expiredSubscriptionIds.has(sub.id)
+            )
           }
 
           if (deliveredCount > 0) {

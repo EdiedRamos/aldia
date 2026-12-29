@@ -65,12 +65,18 @@ function createStubServiceRepo(
   paymentsByUser: Record<string, ServicePayment[]> = {}
 ): IServiceRepository {
   return {
-    async findByUserId(userId) {
-      return servicesByUser[userId] ?? []
-    },
-    async findPaymentsByUserId(userId) {
-      return paymentsByUser[userId] ?? []
-    },
+    findByUserId: vi.fn(async (userId) => servicesByUser[userId] ?? []),
+    findActiveByUserId: vi.fn(async (userId) =>
+      (servicesByUser[userId] ?? []).filter(
+        (service) => service.status === 'ACTIVE'
+      )
+    ),
+    findPaymentsByUserId: vi.fn(async (userId) => paymentsByUser[userId] ?? []),
+    findPaymentsByServiceId: vi.fn(async (userId, serviceId) =>
+      (paymentsByUser[userId] ?? []).filter(
+        (payment) => payment.serviceId === serviceId
+      )
+    ),
     async findById() {
       return null
     },
@@ -170,6 +176,7 @@ describe('SendDueServicePushRemindersUseCase', () => {
 
     const sendNotification = vi.fn().mockResolvedValue({ ok: true })
     const webPushGateway: WebPushGateway = { sendNotification }
+    const listByUserIdSpy = vi.spyOn(pushRepo, 'listByUserId')
 
     const useCase = new SendDueServicePushRemindersUseCase({
       pushSubscriptionRepository: pushRepo,
@@ -188,6 +195,9 @@ describe('SendDueServicePushRemindersUseCase', () => {
       expiredCleaned: 0,
       errors: 0,
     })
+    expect(listByUserIdSpy).not.toHaveBeenCalled()
+    expect(serviceRepo.findActiveByUserId).toHaveBeenCalledWith('user-1')
+    expect(serviceRepo.findByUserId).not.toHaveBeenCalled()
     expect(sendNotification).toHaveBeenCalledTimes(2)
     expect(sendNotification).toHaveBeenCalledWith(
       {
@@ -321,5 +331,54 @@ describe('SendDueServicePushRemindersUseCase', () => {
     expect(pushRepo.records.has('sub-gone')).toBe(false)
     expect(pushRepo.records.has('sub-error')).toBe(true)
     expect(logRepo.records.size).toBe(0)
+  })
+
+  it('reuses grouped subscriptions in memory across multiple due services and prunes expired endpoints immediately', async () => {
+    const pushRepo = createInMemoryPushRepo([
+      makeSubscription(
+        'sub-active',
+        'user-1',
+        'https://push.example.com/user-1/active'
+      ),
+      makeSubscription(
+        'sub-gone',
+        'user-1',
+        'https://push.example.com/user-1/gone-410'
+      ),
+    ])
+    const listByUserIdSpy = vi.spyOn(pushRepo, 'listByUserId')
+    const logRepo = createInMemoryLogRepo()
+    const serviceRepo = createStubServiceRepo({
+      'user-1': [
+        makeService({ id: 'svc-1', name: 'Internet', billingDay: 15 }),
+        makeService({ id: 'svc-2', name: 'Energía', billingDay: 16 }),
+      ],
+    })
+
+    const sendNotification = vi.fn(async (target: { endpoint: string }) => {
+      if (target.endpoint.includes('gone-410')) {
+        return { ok: false, expired: true }
+      }
+      return { ok: true }
+    })
+
+    const summary = await sendDueServicePushRemindersUseCase({
+      pushSubscriptionRepository: pushRepo,
+      notificationLogRepository: logRepo,
+      serviceRepository: serviceRepo,
+      webPushGateway: { sendNotification },
+      now: () => CRON_NOW,
+    })
+
+    expect(summary).toEqual({
+      usersProcessed: 1,
+      alertsSent: 2,
+      expiredCleaned: 1,
+      errors: 0,
+    })
+    expect(listByUserIdSpy).not.toHaveBeenCalled()
+    // 2 devices on first alert + 1 surviving device on second alert (expired pruned in memory)
+    expect(sendNotification).toHaveBeenCalledTimes(3)
+    expect(logRepo.records.size).toBe(2)
   })
 })

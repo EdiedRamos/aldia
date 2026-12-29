@@ -72,11 +72,9 @@ export async function registerPaymentUseCase(
     validated.monthsCovered
   )
 
-  const existingPayments = await serviceRepository.findPaymentsByUserId(
-    input.userId
-  )
-  const paymentsForService = existingPayments.filter(
-    (payment) => payment.serviceId === validated.serviceId
+  const paymentsForService = await serviceRepository.findPaymentsByServiceId(
+    input.userId,
+    validated.serviceId
   )
   const activePaidPeriodsForService = new Set(
     paymentsForService

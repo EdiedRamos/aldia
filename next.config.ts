@@ -5,10 +5,31 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['firebase-admin', 'jwks-rsa', 'web-push'],
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    const firebaseProjectId =
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim()
+
+    if (!firebaseProjectId) {
+      return []
+    }
+
+    const firebaseAuthOrigin = `https://${firebaseProjectId}.firebaseapp.com`
+
+    return [
+      {
+        source: '/__/auth/:path*',
+        destination: `${firebaseAuthOrigin}/__/auth/:path*`,
+      },
+      {
+        source: '/__/firebase/init.json',
+        destination: `${firebaseAuthOrigin}/__/firebase/init.json`,
+      },
+    ]
+  },
   async headers() {
     return [
       {
-        source: '/(.*)',
+        source: '/((?!__/auth/|__/firebase/).*)',
         headers: [
           {
             key: 'X-Content-Type-Options',

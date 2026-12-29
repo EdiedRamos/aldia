@@ -16,6 +16,10 @@ const mocks = vi.hoisted(() => ({
   signOutClient: vi.fn(),
   createSessionFromIdToken: vi.fn(),
   auth: {
+    config: {
+      authDomain: 'aldia.example.com',
+    },
+    authStateReady: vi.fn(),
     currentUser: null as null | {
       isAnonymous?: boolean
       getIdToken: () => Promise<string>
@@ -61,10 +65,12 @@ import {
   signInWithGoogle,
 } from '@/features/auth/infrastructure/firebase-google-auth.service'
 import { LoginForm } from '@/features/auth/ui/login-form'
+import { getAuthErrorMessage } from '@/features/auth/ui/use-auth-actions'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 describe('Google auth popup-to-redirect fallback service', () => {
@@ -72,6 +78,7 @@ describe('Google auth popup-to-redirect fallback service', () => {
     vi.resetAllMocks()
     window.sessionStorage.clear()
     mocks.auth.currentUser = null
+    mocks.auth.authStateReady.mockResolvedValue(undefined)
     mocks.getRedirectResult.mockResolvedValue(null)
     mocks.signInWithRedirect.mockResolvedValue(undefined)
     mocks.signOut.mockResolvedValue(undefined)
@@ -138,6 +145,7 @@ describe('LoginForm Google redirect fallback and return flow', () => {
     vi.resetAllMocks()
     window.sessionStorage.clear()
     mocks.auth.currentUser = null
+    mocks.auth.authStateReady.mockResolvedValue(undefined)
     mocks.getRedirectResult.mockResolvedValue(null)
     mocks.signInWithRedirect.mockResolvedValue(undefined)
     mocks.signOut.mockResolvedValue(undefined)
@@ -239,9 +247,13 @@ describe('LoginForm Google redirect fallback and return flow', () => {
     expect(hasGoogleRedirectPending()).toBe(false)
   })
 
-  it('captures and displays errors returned by getRedirectResult cleanly', async () => {
+  it('captures, logs, and displays errors returned by getRedirectResult cleanly', async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
     mocks.getRedirectResult.mockRejectedValue({
       code: 'auth/network-request-failed',
+      message: 'Network failed',
     })
 
     render(<LoginForm />)
@@ -252,10 +264,85 @@ describe('LoginForm Google redirect fallback and return flow', () => {
       )
     })
 
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      '[auth/redirect]',
+      expect.objectContaining({
+        code: 'auth/network-request-failed',
+        authDomain: 'aldia.example.com',
+      })
+    )
+
     const googleButton = screen.getByRole('button', {
       name: /continuar con google/i,
     })
     expect(googleButton).toHaveProperty('disabled', false)
+    consoleErrorSpy.mockRestore()
+  })
+
+  it('recovers authenticated user via authStateReady() when redirect is pending and getRedirectResult returns null', async () => {
+    mocks.getRedirectResult.mockResolvedValue(null)
+    mocks.auth.authStateReady.mockImplementation(async () => {
+      mocks.auth.currentUser = {
+        isAnonymous: false,
+        getIdToken: vi.fn().mockResolvedValue('hydrated-redirect-token'),
+      }
+    })
+
+    setGoogleRedirectPending(true)
+    render(<LoginForm />)
+
+    await waitFor(() => {
+      expect(mocks.auth.authStateReady).toHaveBeenCalledTimes(1)
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/auth/session',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ idToken: 'hydrated-redirect-token' }),
+        })
+      )
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard')
+    })
+
+    expect(hasGoogleRedirectPending()).toBe(false)
+  })
+
+  it('logs diagnostic details when a pending redirect returns no credential', async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
+    mocks.getRedirectResult.mockResolvedValue(null)
+
+    setGoogleRedirectPending(true)
+    render(<LoginForm />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toMatch(
+        /no se pudo completar el inicio de sesión tras la redirección/i
+      )
+    })
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      '[auth/redirect] getRedirectResult returned null',
+      expect.objectContaining({
+        code: 'auth/missing-redirect-result',
+        authDomain: 'aldia.example.com',
+      })
+    )
+    consoleErrorSpy.mockRestore()
+  })
+
+  it('includes the real Firebase error.code in development to distinguish unauthorized domain from blocked storage', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    expect(getAuthErrorMessage({ code: 'auth/unauthorized-domain' })).toContain(
+      '(auth/unauthorized-domain)'
+    )
+    expect(
+      getAuthErrorMessage({ code: 'auth/missing-initial-state' })
+    ).toContain('(auth/missing-initial-state)')
+    expect(
+      getAuthErrorMessage({ code: 'auth/web-storage-unsupported' })
+    ).toContain('(auth/web-storage-unsupported)')
   })
 
   it('keeps Demo Mode (signInAnonymously) working without interference', async () => {
