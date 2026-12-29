@@ -87,10 +87,37 @@ export class FirestoreServiceRepository implements IServiceRepository {
       .sort((a, b) => a.billingDay - b.billingDay)
   }
 
+  async findActiveByUserId(userId: string): Promise<Service[]> {
+    const snapshot = await getAdminDb()
+      .collection(SERVICES_COLLECTION)
+      .where('userId', '==', userId)
+      .where('status', '==', 'ACTIVE')
+      .orderBy('billingDay', 'asc')
+      .get()
+
+    return snapshot.docs.map((doc) => mapDocToService(doc.id, doc.data()))
+  }
+
   async findPaymentsByUserId(userId: string): Promise<ServicePayment[]> {
     const snapshot = await getAdminDb()
       .collection(SERVICE_PAYMENTS_COLLECTION)
       .where('userId', '==', userId)
+      .get()
+
+    return snapshot.docs.map((doc) =>
+      mapDocToServicePayment(doc.id, doc.data())
+    )
+  }
+
+  async findPaymentsByServiceId(
+    userId: string,
+    serviceId: string
+  ): Promise<ServicePayment[]> {
+    const snapshot = await getAdminDb()
+      .collection(SERVICE_PAYMENTS_COLLECTION)
+      .where('userId', '==', userId)
+      .where('serviceId', '==', serviceId)
+      .orderBy('period', 'desc')
       .get()
 
     return snapshot.docs.map((doc) =>

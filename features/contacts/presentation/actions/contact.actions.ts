@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { ZodError } from 'zod'
 
 import type { ContactPhotoUploadInput } from '@/features/contacts/application/create-contact.use-case'
@@ -8,6 +8,7 @@ import { ContactDomainError } from '@/features/contacts/domain/contact.entity'
 import { ContactPhotoPolicyError } from '@/features/contacts/domain/contact.policy'
 import { contactsContainer } from '@/features/contacts/infrastructure/contacts.container'
 import { getCurrentUser } from '@/lib/auth'
+import { contactsTag } from '@/shared/cache/cache-tags'
 
 export type ContactActionResult = { ok: true } | { ok: false; error: string }
 
@@ -91,7 +92,10 @@ export async function createContactAction(
       photo,
     })
 
+    updateTag(contactsTag(user.uid))
     revalidatePath('/contactos')
+    revalidatePath('/prestamos')
+    revalidatePath('/dashboard')
     return { ok: true }
   } catch (error) {
     console.error('[createContactAction] Failed to create contact:', error)
@@ -128,7 +132,10 @@ export async function updateContactAction(
       photo,
     })
 
+    updateTag(contactsTag(user.uid))
     revalidatePath('/contactos')
+    revalidatePath('/prestamos')
+    revalidatePath('/dashboard')
     return { ok: true }
   } catch (error) {
     console.error('[updateContactAction] Failed to update contact:', error)
@@ -147,7 +154,10 @@ export async function archiveContactAction(
 
     await contactsContainer.archiveContact(contactId, user.uid)
 
+    updateTag(contactsTag(user.uid))
     revalidatePath('/contactos')
+    revalidatePath('/prestamos')
+    revalidatePath('/dashboard')
     return { ok: true }
   } catch (error) {
     console.error('[archiveContactAction] Failed to archive contact:', error)

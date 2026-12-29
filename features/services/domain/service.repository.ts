@@ -35,7 +35,12 @@ export interface VoidServicePaymentData {
 
 export interface IServiceRepository {
   findByUserId(userId: string): Promise<Service[]>
+  findActiveByUserId(userId: string): Promise<Service[]>
   findPaymentsByUserId(userId: string): Promise<ServicePayment[]>
+  findPaymentsByServiceId(
+    userId: string,
+    serviceId: string
+  ): Promise<ServicePayment[]>
   findById(serviceId: string, userId: string): Promise<Service | null>
   create(serviceData: CreateServiceData): Promise<Service>
   update(

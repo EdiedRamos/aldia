@@ -1,11 +1,13 @@
 import 'server-only'
 
-import { firestoreContactRepository } from '@/features/contacts/infrastructure/firestore-contact.repository'
+import { cachedContactRepository } from '@/features/contacts/infrastructure/cached-contact.queries'
 import { getDashboardOverviewUseCase } from '@/features/dashboard/application/get-dashboard-overview.use-case'
 import type { DashboardOverview } from '@/features/dashboard/domain/dashboard.types'
-import { firestoreLoanRepository } from '@/features/loans/infrastructure/firestore-loan.repository'
-import { firestoreLoanSettingsRepository } from '@/features/loans/infrastructure/firestore-loan-settings.repository'
-import { firestoreServiceRepository } from '@/features/services/infrastructure/firestore-service.repository'
+import {
+  cachedLoanRepository,
+  cachedLoanSettingsRepository,
+} from '@/features/loans/infrastructure/cached-loan.queries'
+import { cachedServiceRepository } from '@/features/services/infrastructure/cached-service.queries'
 
 export interface GetDashboardOverviewOptions {
   month?: number
@@ -15,7 +17,7 @@ export interface GetDashboardOverviewOptions {
 
 /**
  * Composition root for the `dashboard` feature.
- * Binds application use cases to concrete Firestore repositories.
+ * Binds application use cases to cached read repositories backed by Firestore.
  */
 export const dashboardContainer = {
   getDashboardOverview(
@@ -23,10 +25,10 @@ export const dashboardContainer = {
     options: GetDashboardOverviewOptions = {}
   ): Promise<DashboardOverview> {
     return getDashboardOverviewUseCase(userId, {
-      serviceRepository: firestoreServiceRepository,
-      loanRepository: firestoreLoanRepository,
-      contactRepository: firestoreContactRepository,
-      loanSettingsRepository: firestoreLoanSettingsRepository,
+      serviceRepository: cachedServiceRepository,
+      loanRepository: cachedLoanRepository,
+      contactRepository: cachedContactRepository,
+      loanSettingsRepository: cachedLoanSettingsRepository,
       month: options.month,
       year: options.year,
       referenceDate: options.referenceDate,

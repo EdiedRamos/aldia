@@ -48,9 +48,9 @@ export async function voidServicePaymentUseCase(
     reason: input.reason,
   })
 
-  const [service, allPayments] = await Promise.all([
+  const [service, servicePayments] = await Promise.all([
     serviceRepository.findById(parsed.serviceId, userId),
-    serviceRepository.findPaymentsByUserId(userId),
+    serviceRepository.findPaymentsByServiceId(userId, parsed.serviceId),
   ])
 
   if (!service) {
@@ -61,9 +61,6 @@ export async function voidServicePaymentUseCase(
     )
   }
 
-  const servicePayments = allPayments.filter(
-    (payment) => payment.serviceId === service.id
-  )
   const targetPayment = servicePayments.find(
     (payment) => payment.id === parsed.paymentId
   )

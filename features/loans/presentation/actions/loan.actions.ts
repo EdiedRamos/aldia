@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { ZodError } from 'zod'
 
 import type { LoanReceiptUploadInput } from '@/features/loans/application/create-loan.use-case'
@@ -18,6 +18,7 @@ import type {
 import type { WhatsAppMessageTemplates } from '@/features/loans/domain/loan-whatsapp-template'
 import { loansContainer } from '@/features/loans/infrastructure/loans.container'
 import { getCurrentUser } from '@/lib/auth'
+import { loansTag, whatsappTemplatesTag } from '@/shared/cache/cache-tags'
 
 export type LoanActionResult = { ok: true } | { ok: false; error: string }
 
@@ -138,6 +139,7 @@ export async function createLoanAction(
       disbursementReceipt,
     })
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -175,6 +177,7 @@ export async function registerLoanPaymentAction(
       receipt,
     })
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -198,6 +201,7 @@ export async function updateInstallmentAction(
 
     await loansContainer.updateInstallment(user.uid, input)
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -221,6 +225,7 @@ export async function refinanceLoanAction(
 
     await loansContainer.refinanceLoan(user.uid, input)
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -241,6 +246,7 @@ export async function archiveLoanAction(
 
     await loansContainer.archiveLoan(loanId, user.uid)
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -303,6 +309,7 @@ export async function attachLoanDisbursementReceiptAction(
       }
     )
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return {
@@ -346,6 +353,7 @@ export async function attachLoanPaymentReceiptAction(
       receipt,
     })
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return {
@@ -380,6 +388,7 @@ export async function voidLoanPaymentAction(
       reason: input.reason,
     })
 
+    updateTag(loansTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return { ok: true }
@@ -422,6 +431,7 @@ export async function updateWhatsAppTemplatesAction(
       input
     )
 
+    updateTag(whatsappTemplatesTag(user.uid))
     revalidatePath('/prestamos')
     revalidatePath('/dashboard')
     return { ok: true, templates }

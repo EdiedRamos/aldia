@@ -82,7 +82,13 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
     for (const prefix of prefixes) {
       try {
         const [files] = await bucket.getFiles({ prefix })
-        await bucket.deleteFiles({ prefix, force: true })
+        if (files.length === 0) {
+          continue
+        }
+
+        await Promise.all(
+          files.map((file) => file.delete({ ignoreNotFound: true }))
+        )
         storageFilesCleaned += files.length
       } catch (error) {
         console.error(
@@ -108,7 +114,11 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
 
     const collectionSnaps = await Promise.all(
       DEMO_USER_OWNED_COLLECTIONS.map((collectionName) =>
-        db.collection(collectionName).where('userId', '==', userId).get()
+        db
+          .collection(collectionName)
+          .where('userId', '==', userId)
+          .select()
+          .get()
       )
     )
 
@@ -121,7 +131,7 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
     const userRef = db.collection(USERS_COLLECTION).doc(userId)
     const [userSnap, settingsSnap] = await Promise.all([
       userRef.get(),
-      userRef.collection(SETTINGS_SUBCOLLECTION).get(),
+      userRef.collection(SETTINGS_SUBCOLLECTION).select().get(),
     ])
 
     for (const settingDoc of settingsSnap.docs) {
@@ -262,6 +272,7 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
         .where('isDemo', '==', true)
         .where('expiresAt', '<=', cutoff)
         .limit(remainingOrphanBudget)
+        .select()
         .get()
 
       for (const doc of expiredSnap.docs) {
@@ -281,6 +292,7 @@ export class FirestoreDemoCleanupRepository implements IDemoCleanupRepository {
         .where('isDemo', '==', true)
         .where('expiresAt', '<=', cutoff)
         .limit(remainingOrphanBudget)
+        .select()
         .get()
 
       for (const userDoc of expiredUserDocsSnap.docs) {

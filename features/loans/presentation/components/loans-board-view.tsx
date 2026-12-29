@@ -32,7 +32,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { EnrichedContact } from '@/features/contacts/application/get-contacts.use-case'
 import type {
   EnrichedLoan,
   LoansBoard,
@@ -59,7 +58,6 @@ type LoanFilterTab =
 
 interface LoansBoardViewProps {
   board: LoansBoard
-  contacts: EnrichedContact[]
   whatsAppTemplates: WhatsAppMessageTemplates
 }
 
@@ -144,7 +142,6 @@ function matchesFilterTab(loan: EnrichedLoan, tab: LoanFilterTab): boolean {
 
 export function LoansBoardView({
   board,
-  contacts,
   whatsAppTemplates: initialTemplates,
 }: LoansBoardViewProps) {
   const [activeTab, setActiveTab] = useState<LoanFilterTab>('ACTIVE')
@@ -499,7 +496,7 @@ export function LoansBoardView({
           key="new-loan"
           open={createOpen}
           onOpenChange={setCreateOpen}
-          contacts={contacts}
+          contacts={board.activeContacts}
         />
       )}
 

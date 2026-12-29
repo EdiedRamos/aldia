@@ -33,6 +33,14 @@ export interface LoanGuarantorSummary {
   phone: string | null
 }
 
+export interface LoanContactOption {
+  id: string
+  name: string
+  phone: string | null
+  status: Contact['status']
+  guarantor: LoanGuarantorSummary | null
+}
+
 export interface EnrichedLoan extends Loan, EvaluatedLoanStatus {
   contact: LoanContactSummary
   guarantorContact: LoanGuarantorSummary | null
@@ -60,6 +68,7 @@ export interface LoansBoardSummary {
 export interface LoansBoard {
   loans: EnrichedLoan[]
   summary: LoansBoardSummary
+  activeContacts: LoanContactOption[]
 }
 
 export interface GetLoansBoardDependencies {
@@ -127,6 +136,31 @@ export async function getLoansBoardUseCase(
   for (const contact of contacts) {
     contactsById.set(contact.id, contact)
   }
+
+  const activeContacts: LoanContactOption[] = contacts
+    .filter((contact) => contact.status === 'ACTIVE')
+    .map((contact) => {
+      const guarantorRecord = contact.guarantorContactId
+        ? contactsById.get(contact.guarantorContactId)
+        : undefined
+      const guarantor: LoanGuarantorSummary | null =
+        guarantorRecord && guarantorRecord.status === 'ACTIVE'
+          ? {
+              id: guarantorRecord.id,
+              name: guarantorRecord.name,
+              phone: guarantorRecord.phone,
+            }
+          : null
+
+      return {
+        id: contact.id,
+        name: contact.name,
+        phone: contact.phone,
+        status: contact.status,
+        guarantor,
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
 
   const todayIso = formatReferenceDateToIsoDate(referenceDate)
 
@@ -270,5 +304,6 @@ export async function getLoansBoardUseCase(
       refinancedLoansCount,
       archivedLoansCount,
     },
+    activeContacts,
   }
 }

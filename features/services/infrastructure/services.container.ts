@@ -28,6 +28,7 @@ import type {
   CreateServiceInput,
   UpdateServiceInput,
 } from '@/features/services/domain/service.schemas'
+import { cachedServiceRepository } from '@/features/services/infrastructure/cached-service.queries'
 import { firebaseReceiptStorage } from '@/features/services/infrastructure/firebase-receipt.storage'
 import { firestoreServiceRepository } from '@/features/services/infrastructure/firestore-service.repository'
 
@@ -41,7 +42,7 @@ export const servicesContainer = {
     referenceDate?: Date
   ): Promise<ServicesBoard> {
     return getServicesBoardUseCase(userId, {
-      serviceRepository: firestoreServiceRepository,
+      serviceRepository: cachedServiceRepository,
       referenceDate,
     })
   },

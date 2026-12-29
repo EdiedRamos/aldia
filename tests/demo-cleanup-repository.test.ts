@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => {
   const getUserAdmin = vi.fn()
   const getFilesAdmin = vi.fn()
   const deleteFilesAdmin = vi.fn()
+  const deleteFileAdmin = vi.fn()
+  const querySelect = vi.fn()
   const storageBucketAdmin = vi.fn()
   const storageRefClient = vi.fn()
   const listAllClient = vi.fn()
@@ -32,6 +34,10 @@ const mocks = vi.hoisted(() => {
     limit() {
       return makeQuery(collectionName, userIdFilter)
     },
+    select(...fields: string[]) {
+      querySelect(collectionName, fields)
+      return makeQuery(collectionName, userIdFilter)
+    },
     async get() {
       const key = userIdFilter
         ? `${collectionName}::${userIdFilter}`
@@ -51,8 +57,16 @@ const mocks = vi.hoisted(() => {
               const record = userDocsById[id]
               return { exists: Boolean(record?.exists) }
             },
-            collection() {
+            collection(subName: string) {
               return {
+                select(...fields: string[]) {
+                  querySelect(`${name}/${id}/${subName}`, fields)
+                  return {
+                    async get() {
+                      return { docs: userDocsById[id]?.settings ?? [] }
+                    },
+                  }
+                },
                 async get() {
                   return { docs: userDocsById[id]?.settings ?? [] }
                 },
@@ -76,6 +90,8 @@ const mocks = vi.hoisted(() => {
     getUserAdmin,
     getFilesAdmin,
     deleteFilesAdmin,
+    deleteFileAdmin,
+    querySelect,
     storageBucketAdmin,
     storageRefClient,
     listAllClient,
@@ -142,6 +158,7 @@ describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
     mocks.clientAuthState.currentUser = null
     mocks.getFilesAdmin.mockResolvedValue([[]])
     mocks.deleteFilesAdmin.mockResolvedValue(undefined)
+    mocks.deleteFileAdmin.mockResolvedValue(undefined)
     mocks.storageBucketAdmin.mockReturnValue({
       getFiles: mocks.getFilesAdmin,
       deleteFiles: mocks.deleteFilesAdmin,
@@ -203,25 +220,28 @@ describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
       ],
     }
 
+    const makeAdminFile = (name: string) => ({
+      name,
+      delete: vi.fn(async (options?: { ignoreNotFound?: boolean }) => {
+        mocks.deleteFileAdmin(name, options)
+        callOrder.push(`storage:${name}`)
+      }),
+    })
+
     mocks.getFilesAdmin.mockImplementation(
       async ({ prefix }: { prefix: string }) => {
         if (prefix === 'receipts/expired-anon-user/') {
-          return [[{ name: 'receipts/expired-anon-user/s1/2026-06.webp' }]]
+          return [[makeAdminFile('receipts/expired-anon-user/s1/2026-06.webp')]]
         }
         if (prefix === 'loans/expired-anon-user/') {
           return [
             [
-              { name: 'loans/expired-anon-user/l1/disbursement.webp' },
-              { name: 'loans/expired-anon-user/l1/payment_1.pdf' },
+              makeAdminFile('loans/expired-anon-user/l1/disbursement.webp'),
+              makeAdminFile('loans/expired-anon-user/l1/payment_1.pdf'),
             ],
           ]
         }
         return [[]]
-      }
-    )
-    mocks.deleteFilesAdmin.mockImplementation(
-      async ({ prefix }: { prefix: string }) => {
-        callOrder.push(`storage:${prefix}`)
       }
     )
     mocks.deleteUserAdmin.mockImplementation(async (uid: string) => {
@@ -238,22 +258,29 @@ describe('FirestoreDemoCleanupRepository & FirebaseClientAuthAdapter', () => {
     expect(mocks.listUsers).toHaveBeenCalledTimes(1)
     expect(mocks.deleteUserAdmin).toHaveBeenCalledTimes(1)
     expect(mocks.deleteUserAdmin).toHaveBeenCalledWith('expired-anon-user')
-    expect(mocks.deleteFilesAdmin).toHaveBeenCalledWith({
-      prefix: 'receipts/expired-anon-user/',
-      force: true,
-    })
-    expect(mocks.deleteFilesAdmin).toHaveBeenCalledWith({
-      prefix: 'loans/expired-anon-user/',
-      force: true,
-    })
-    expect(mocks.deleteFilesAdmin).toHaveBeenCalledWith({
-      prefix: 'contacts/expired-anon-user/',
-      force: true,
-    })
+    expect(mocks.deleteFilesAdmin).not.toHaveBeenCalled()
+    expect(mocks.deleteFileAdmin).toHaveBeenCalledTimes(3)
+    expect(mocks.deleteFileAdmin).toHaveBeenCalledWith(
+      'receipts/expired-anon-user/s1/2026-06.webp',
+      { ignoreNotFound: true }
+    )
+    expect(mocks.deleteFileAdmin).toHaveBeenCalledWith(
+      'loans/expired-anon-user/l1/disbursement.webp',
+      { ignoreNotFound: true }
+    )
+    expect(mocks.deleteFileAdmin).toHaveBeenCalledWith(
+      'loans/expired-anon-user/l1/payment_1.pdf',
+      { ignoreNotFound: true }
+    )
+    expect(mocks.querySelect).toHaveBeenCalledWith('loans', [])
+    expect(mocks.querySelect).toHaveBeenCalledWith(
+      'users/expired-anon-user/settings',
+      []
+    )
     expect(callOrder).toEqual([
-      'storage:receipts/expired-anon-user/',
-      'storage:loans/expired-anon-user/',
-      'storage:contacts/expired-anon-user/',
+      'storage:receipts/expired-anon-user/s1/2026-06.webp',
+      'storage:loans/expired-anon-user/l1/disbursement.webp',
+      'storage:loans/expired-anon-user/l1/payment_1.pdf',
       'auth:expired-anon-user',
     ])
 

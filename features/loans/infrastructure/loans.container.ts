@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { cachedContactRepository } from '@/features/contacts/infrastructure/cached-contact.queries'
 import { firestoreContactRepository } from '@/features/contacts/infrastructure/firestore-contact.repository'
 import {
   attachLoanDisbursementReceiptUseCase,
@@ -47,6 +48,10 @@ import type {
   UpdateWhatsAppTemplatesInput,
 } from '@/features/loans/domain/loan.schemas'
 import type { WhatsAppMessageTemplates } from '@/features/loans/domain/loan-whatsapp-template'
+import {
+  cachedLoanRepository,
+  cachedLoanSettingsRepository,
+} from '@/features/loans/infrastructure/cached-loan.queries'
 import { firebaseLoanReceiptStorage } from '@/features/loans/infrastructure/firebase-loan-receipt.storage'
 import { firestoreLoanRepository } from '@/features/loans/infrastructure/firestore-loan.repository'
 import { firestoreLoanSettingsRepository } from '@/features/loans/infrastructure/firestore-loan-settings.repository'
@@ -61,8 +66,8 @@ export const loansContainer = {
     referenceDate?: Date | string
   ): Promise<LoansBoard> {
     return getLoansBoardUseCase(userId, {
-      loanRepository: firestoreLoanRepository,
-      contactRepository: firestoreContactRepository,
+      loanRepository: cachedLoanRepository,
+      contactRepository: cachedContactRepository,
       referenceDate,
     })
   },
@@ -145,7 +150,7 @@ export const loansContainer = {
 
   getWhatsAppTemplates(userId: string): Promise<WhatsAppMessageTemplates> {
     return getWhatsAppTemplatesUseCase(userId, {
-      loanSettingsRepository: firestoreLoanSettingsRepository,
+      loanSettingsRepository: cachedLoanSettingsRepository,
     })
   },
 

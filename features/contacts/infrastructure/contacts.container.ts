@@ -14,6 +14,7 @@ import {
   type UpdateContactUseCaseInput,
 } from '@/features/contacts/application/update-contact.use-case'
 import type { Contact } from '@/features/contacts/domain/contact.entity'
+import { cachedContactRepository } from '@/features/contacts/infrastructure/cached-contact.queries'
 import { firebaseContactPhotoStorage } from '@/features/contacts/infrastructure/firebase-contact-photo.storage'
 import { firestoreContactRepository } from '@/features/contacts/infrastructure/firestore-contact.repository'
 
@@ -24,7 +25,7 @@ import { firestoreContactRepository } from '@/features/contacts/infrastructure/f
 export const contactsContainer = {
   getContacts(userId: string): Promise<EnrichedContact[]> {
     return getContactsUseCase(userId, {
-      contactRepository: firestoreContactRepository,
+      contactRepository: cachedContactRepository,
       contactPhotoStorage: firebaseContactPhotoStorage,
     })
   },

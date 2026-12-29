@@ -1,11 +1,13 @@
 'use server'
 
+import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { revokeSessionUseCase } from '@/features/auth/application/revoke-session.use-case'
 import { cookieSessionManager } from '@/features/auth/infrastructure/cookie-session.manager'
 import { demoContainer } from '@/features/demo/infrastructure/demo.container'
 import { getCurrentUser } from '@/lib/auth'
+import { userTag } from '@/shared/cache/cache-tags'
 
 /**
  * Deletes every Firestore document belonging to the active anonymous demo user
@@ -26,6 +28,7 @@ export async function purgeCurrentDemoDataAction(): Promise<{
     const result = await demoContainer.purgeDemoUserWorkspace(user.uid, {
       deleteAuthAccount: false,
     })
+    updateTag(userTag(user.uid))
     return {
       ok: true,
       deletedDocuments: result.deletedDocuments,
