@@ -66,11 +66,7 @@ export class FirebaseContactPhotoStorage implements IContactPhotoStorage {
 
     const bucket = this.getBucket()
     const file = bucket.file(photoPath)
-    const [exists] = await file.exists()
-
-    if (exists) {
-      await file.delete()
-    }
+    await file.delete({ ignoreNotFound: true })
   }
 }
 

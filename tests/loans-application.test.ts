@@ -138,6 +138,12 @@ describe('features/loans/application - getLoansBoardUseCase', () => {
       name: 'Ana Directa',
       phone: '+573159998877',
     })
+    const archivedContact = makeContact({
+      id: 'c-archived',
+      name: 'Beto Archivado',
+      phone: '+573100000000',
+      status: 'ARCHIVED',
+    })
 
     const overdueLoan = makeLoan({
       id: 'l-overdue',
@@ -203,7 +209,12 @@ describe('features/loans/application - getLoansBoardUseCase', () => {
     const contactRepository = createMockContactRepo({
       findByUserId: vi
         .fn()
-        .mockResolvedValue([guarantor, thirdParty, directContact]),
+        .mockResolvedValue([
+          guarantor,
+          thirdParty,
+          directContact,
+          archivedContact,
+        ]),
     })
 
     const board = await getLoansBoardUseCase('u-1', {
@@ -247,6 +258,35 @@ describe('features/loans/application - getLoansBoardUseCase', () => {
       openEndedLoansCount: 1,
       paidLoansCount: 1,
     })
+
+    // Active contacts derived for LoanFormSheet without extra queries or photo signing
+    expect(board.activeContacts).toEqual([
+      {
+        id: 'c-direct',
+        name: 'Ana Directa',
+        phone: '+573159998877',
+        status: 'ACTIVE',
+        guarantor: null,
+      },
+      {
+        id: 'c-guarantor',
+        name: 'Carlos Garante',
+        phone: '+573001112233',
+        status: 'ACTIVE',
+        guarantor: null,
+      },
+      {
+        id: 'c-third',
+        name: 'Pedro Tercero',
+        phone: null,
+        status: 'ACTIVE',
+        guarantor: {
+          id: 'c-guarantor',
+          name: 'Carlos Garante',
+          phone: '+573001112233',
+        },
+      },
+    ])
   })
 
   it('populates openEndedBreakdown only for OPEN_ENDED loans with interestRate > 0', async () => {

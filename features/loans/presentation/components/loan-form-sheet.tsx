@@ -32,7 +32,7 @@ import {
   ResponsiveModalHeader,
   ResponsiveModalTitle,
 } from '@/shared/ui/responsive-modal'
-import type { EnrichedContact } from '@/features/contacts/application/get-contacts.use-case'
+import type { LoanContactOption } from '@/features/loans/application/get-loans-board.use-case'
 import {
   formatCurrency,
   INTEREST_MODEL_DESCRIPTIONS,
@@ -65,7 +65,7 @@ const INTEREST_MODELS: LoanInterestModel[] = [
 interface LoanFormSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  contacts: EnrichedContact[]
+  contacts: LoanContactOption[]
 }
 
 function buildAutoDrafts(params: {

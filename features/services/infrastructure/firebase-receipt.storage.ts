@@ -1,5 +1,4 @@
 import 'server-only'
-import { getDownloadURL } from 'firebase-admin/storage'
 
 import { buildServiceReceiptPath } from '@/features/services/domain/receipt.policy'
 import type {
@@ -46,10 +45,8 @@ export class FirebaseReceiptStorage implements IReceiptStorage {
       },
     })
 
-    const receiptUrl = await getDownloadURL(file)
-
     return {
-      receiptUrl,
+      receiptUrl: '',
       receiptPath,
     }
   }
@@ -77,11 +74,7 @@ export class FirebaseReceiptStorage implements IReceiptStorage {
 
     const bucket = this.getBucket()
     const file = bucket.file(receiptPath)
-    const [exists] = await file.exists()
-
-    if (exists) {
-      await file.delete()
-    }
+    await file.delete({ ignoreNotFound: true })
   }
 }
 

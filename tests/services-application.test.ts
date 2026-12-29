@@ -27,7 +27,9 @@ function createMockRepository(
 ): IServiceRepository {
   return {
     findByUserId: vi.fn().mockResolvedValue([]),
+    findActiveByUserId: vi.fn().mockResolvedValue([]),
     findPaymentsByUserId: vi.fn().mockResolvedValue([]),
+    findPaymentsByServiceId: vi.fn().mockResolvedValue([]),
     findById: vi.fn().mockResolvedValue(null),
     create: vi.fn(),
     update: vi.fn(),
@@ -325,7 +327,7 @@ describe('features/services/application use cases', () => {
     }
     const serviceRepository = createMockRepository({
       findById: vi.fn().mockResolvedValue(service),
-      findPaymentsByUserId: vi.fn().mockResolvedValue([existingPayment]),
+      findPaymentsByServiceId: vi.fn().mockResolvedValue([existingPayment]),
     })
     const receiptStorage = createMockReceiptStorage()
 
@@ -343,6 +345,11 @@ describe('features/services/application use cases', () => {
       )
     ).rejects.toMatchObject({ code: 'RECEIPT_ALREADY_EXISTS' })
 
+    expect(serviceRepository.findPaymentsByServiceId).toHaveBeenCalledWith(
+      'u1',
+      's1'
+    )
+    expect(serviceRepository.findPaymentsByUserId).not.toHaveBeenCalled()
     expect(receiptStorage.uploadReceipt).not.toHaveBeenCalled()
     expect(serviceRepository.savePayments).not.toHaveBeenCalled()
   })
@@ -385,7 +392,7 @@ describe('features/services/application use cases', () => {
 
     const serviceRepository = createMockRepository({
       findById: vi.fn().mockResolvedValue(service),
-      findPaymentsByUserId: vi.fn().mockResolvedValue(existingPayments),
+      findPaymentsByServiceId: vi.fn().mockResolvedValue(existingPayments),
       voidPayment: vi.fn().mockImplementation(async (data) => ({
         ...existingPayments[1],
         status: 'VOIDED' as const,
@@ -421,6 +428,11 @@ describe('features/services/application use cases', () => {
       }
     )
 
+    expect(serviceRepository.findPaymentsByServiceId).toHaveBeenCalledWith(
+      'u1',
+      's1'
+    )
+    expect(serviceRepository.findPaymentsByUserId).not.toHaveBeenCalled()
     expect(serviceRepository.voidPayment).toHaveBeenCalledWith({
       userId: 'u1',
       serviceId: 's1',
@@ -471,7 +483,7 @@ describe('features/services/application use cases', () => {
     }
     const alreadyVoidedRepo = createMockRepository({
       findById: vi.fn().mockResolvedValue(service),
-      findPaymentsByUserId: vi.fn().mockResolvedValue([
+      findPaymentsByServiceId: vi.fn().mockResolvedValue([
         {
           id: 's1_2026-11',
           userId: 'u1',
@@ -550,7 +562,7 @@ describe('features/services/application use cases', () => {
 
     const serviceRepository = createMockRepository({
       findById: vi.fn().mockResolvedValue(service),
-      findPaymentsByUserId: vi.fn().mockResolvedValue(payments),
+      findPaymentsByServiceId: vi.fn().mockResolvedValue(payments),
     })
 
     await expect(
@@ -596,7 +608,7 @@ describe('features/services/application use cases', () => {
 
     const serviceRepository = createMockRepository({
       findById: vi.fn().mockResolvedValue(service),
-      findPaymentsByUserId: vi.fn().mockResolvedValue([voidedPayment]),
+      findPaymentsByServiceId: vi.fn().mockResolvedValue([voidedPayment]),
     })
     const receiptStorage = createMockReceiptStorage({
       uploadReceipt: vi.fn().mockResolvedValue({
@@ -675,7 +687,7 @@ describe('features/services/application use cases', () => {
     }
     const failingRepo = createMockRepository({
       findById: vi.fn().mockResolvedValue(activeService),
-      findPaymentsByUserId: vi.fn().mockResolvedValue([]),
+      findPaymentsByServiceId: vi.fn().mockResolvedValue([]),
       savePayments: vi
         .fn()
         .mockRejectedValue(new Error('firestore write error')),
